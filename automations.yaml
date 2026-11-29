@@ -6313,8 +6313,11 @@
       alarm_notifications_critical_fire: true
       alarm_notifications_critical_gas: true
       alarm_sensor_moisture:
+      - binary_sensor.bathroom_alarm_water_leak
       - binary_sensor.kitchen_alarm_water_leak
-      - binary_sensor.laundry_room_alarm_water_leak
+      - binary_sensor.kitchen_dishwasher_alarm_water_leak
+      - binary_sensor.laundry_room_machines_alarm_water_leak
+      - binary_sensor.laundry_room_ventilation_alarm_water_leak
       alarm_notifications_critical_moisture: true
       alarm_scripts_moisture:
       - script.lights_breathe_blue
