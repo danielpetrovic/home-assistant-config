@@ -2827,6 +2827,12 @@
         metadata: {}
         target:
           entity_id: input_select.office_covers
+      button_3_double:
+      - action: switch.toggle
+        metadata: {}
+        target:
+          entity_id: switch.office_desk
+        data: {}
       button_4_short_release:
       - action: input_select.select_previous
         data:
@@ -2841,12 +2847,6 @@
         metadata: {}
         target:
           entity_id: input_select.office_covers
-      button_3_double:
-      - action: switch.toggle
-        metadata: {}
-        target:
-          entity_id: switch.office_desk
-        data: {}
 - id: '1736812457946'
   alias: Kitchen Button
   description: ''
