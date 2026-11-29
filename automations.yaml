@@ -7266,3 +7266,88 @@
             tag: cat_feeder_retry
             notification_icon: mdi:cat
   mode: single
+- id: '1795438489009'
+  alias: Living Room Sound Profile
+  description: Direct for stereo and for Wi-Fi or Bluetooth, Default for 5.1 or higher
+    on the TV input. No format (idle, paused, between videos) keeps the last profile.
+  triggers:
+  - trigger: state
+    entity_id: media_player.living_room_kef
+    attribute: source
+    id: source
+  - trigger: state
+    entity_id: media_player.living_room_kef
+    attribute: audio_codec
+    id: format
+  conditions: []
+  actions:
+  - choose:
+    - alias: 'Wi-Fi or Bluetooth: Direct'
+      conditions:
+      - condition: state
+        entity_id: media_player.living_room_kef
+        attribute: source
+        state:
+        - wifi
+        - bluetooth
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: select.living_room_dsp_sound_profile
+          state: Direct
+      sequence:
+      - action: select.select_option
+        target:
+          entity_id: select.living_room_dsp_sound_profile
+        data:
+          option: Direct
+    - alias: 'TV 5.1 or higher: Default'
+      conditions:
+      - condition: state
+        entity_id: media_player.living_room_kef
+        attribute: source
+        state: tv
+      - condition: or
+        conditions:
+        - condition: numeric_state
+          entity_id: media_player.living_room_kef
+          attribute: stream_channels
+          above: 5
+        - condition: state
+          entity_id: media_player.living_room_kef
+          attribute: audio_codec
+          state: Dolby Atmos
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: select.living_room_dsp_sound_profile
+          state: Default
+      sequence:
+      - action: select.select_option
+        target:
+          entity_id: select.living_room_dsp_sound_profile
+        data:
+          option: Default
+    - alias: 'TV stereo: Direct'
+      conditions:
+      - condition: state
+        entity_id: media_player.living_room_kef
+        attribute: source
+        state: tv
+      - condition: numeric_state
+        entity_id: media_player.living_room_kef
+        attribute: stream_channels
+        above: 1
+        below: 3
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: select.living_room_dsp_sound_profile
+          state: Direct
+      sequence:
+      - action: select.select_option
+        target:
+          entity_id: select.living_room_dsp_sound_profile
+        data:
+          option: Direct
+  mode: restart
