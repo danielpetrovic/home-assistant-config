@@ -7351,3 +7351,19 @@
         data:
           option: Direct
   mode: restart
+- id: '1795529131462'
+  alias: Living Room Tablet
+  description: ''
+  triggers:
+  - trigger: homeassistant
+    event: start
+  - trigger: time_pattern
+    hours: '*'
+  conditions: []
+  actions:
+  - action: button.press
+    metadata: {}
+    target:
+      entity_id: button.living_room_tablet_restart_app
+    data: {}
+  mode: single
