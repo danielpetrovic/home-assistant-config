@@ -135,12 +135,13 @@ The installation is organized across 3 floors:
 | Gym | LSX II | Bookshelf |
 | Bedroom | LSX II | Bookshelf |
 | Living Room | XIO Soundbar | 5.1.2 soundbar system |
-| Living Room Surround | LSX II | Rear surround for the XIO soundbar (wireless surround update expected November 2026), also usable for music |
+| Living Room Surround | LSX II | Rear surround, connected directly to the XIO soundbar, not used for anything else |
 
 **Features:**
 - Playlist management (Classical, Dance, Eurovision, Hip Hop, Jazz, Metal, Pop, R&B, Rock)
 - Coordinated multi-room playback with grouping
 - Music Assistant players use fake power control; `automation.media_power` mirrors their on/off to the KEF speakers
+- `media_player.group` (MA sync group, dynamic members) is the leader for all joins; rooms join and leave it with `media_player.join` / `unjoin`
 - KEF custom integration via [hass-kef-connector](https://github.com/your-repo/hass-kef-connector)
 - Profile-based EQ management per speaker
 
@@ -335,8 +336,8 @@ Daikin units cool to ~2°C below setpoint (effective temp = setpoint − 2°C).
 
 ### Music Presets (3)
 - `music_away` - Turns off all 7 media players
-- `music_night` - Plays Classical playlist on bedroom (leader) grouped with kitchen & gym, volume 0.25
-- `music_home` - Plays 9 playlists (Asian, Dance, Eurovision, Hip Hop, Jazz, Metal, Pop, R&B, Rock) on bedroom (leader) grouped with kitchen & gym, different volumes per room (0.35 kitchen, 0.25 bedroom/gym)
+- `music_night` - Joins the bedroom to the Music Assistant group player (`media_player.group`) and plays the Classical playlist on it, volume 0.25
+- `music_home` - Joins bedroom and kitchen to `media_player.group` and plays the home playlists on it (Asian, Dance, Europop, Hip Hop, Jazz, Metal, Nederpop, Pop, Rock, Soul), different volumes per room (0.35 kitchen, 0.25 bedroom)
 
 ### Lighting Presets (6)
 - `lights_preset_000` - Turn off light

@@ -30,6 +30,13 @@ music_night:
   description: ''
   icon: mdi:music-note-outline
   sequence:
+  - action: media_player.join
+    metadata: {}
+    data:
+      group_members:
+      - media_player.bedroom
+    target:
+      entity_id: media_player.group
   - action: music_assistant.play_media
     metadata: {}
     data:
@@ -38,19 +45,19 @@ music_night:
       media_id:
       - Classical
     target:
-      entity_id: media_player.bedroom
+      entity_id: media_player.group
   - action: media_player.repeat_set
     metadata: {}
     data:
       repeat: all
     target:
-      entity_id: media_player.bedroom
+      entity_id: media_player.group
   - action: media_player.shuffle_set
     metadata: {}
     data:
       shuffle: true
     target:
-      entity_id: media_player.bedroom
+      entity_id: media_player.group
   - action: media_player.volume_set
     metadata: {}
     data:
@@ -62,12 +69,20 @@ music_night:
     metadata: {}
     data: {}
     target:
-      entity_id: media_player.bedroom
+      entity_id: media_player.group
 music_home:
   alias: Music - Home
   description: ''
   icon: mdi:music-note
   sequence:
+  - action: media_player.join
+    metadata: {}
+    data:
+      group_members:
+      - media_player.bedroom
+      - media_player.kitchen
+    target:
+      entity_id: media_player.group
   - action: music_assistant.play_media
     metadata: {}
     data:
@@ -85,26 +100,19 @@ music_home:
       - Rock
       - Soul
     target:
-      entity_id: media_player.bedroom
+      entity_id: media_player.group
   - action: media_player.repeat_set
     metadata: {}
     data:
       repeat: all
     target:
-      entity_id: media_player.bedroom
+      entity_id: media_player.group
   - action: media_player.shuffle_set
     metadata: {}
     data:
       shuffle: true
     target:
-      entity_id: media_player.bedroom
-  - action: media_player.join
-    metadata: {}
-    data:
-      group_members:
-      - media_player.kitchen
-    target:
-      entity_id: media_player.bedroom
+      entity_id: media_player.group
   - action: media_player.volume_set
     metadata: {}
     data:
@@ -123,7 +131,7 @@ music_home:
     metadata: {}
     data: {}
     target:
-      entity_id: media_player.bedroom
+      entity_id: media_player.group
 lights_green:
   alias: Lights - Breathe Green
   description: ''

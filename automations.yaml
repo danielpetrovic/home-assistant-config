@@ -40,23 +40,89 @@
       hours: 0
       minutes: 0
       seconds: 10
+  - trigger: time
+    at: 07:00:00
+    id: 07:00
+    alias: daily reconnect
   conditions: []
   actions:
+  - alias: daily reconnect
+    choose:
+    - alias: reconnect and rejoin
+      conditions:
+      - condition: trigger
+        id:
+        - 07:00
+      - condition: state
+        entity_id: media_player.group
+        state: playing
+      - condition: state
+        entity_id: media_player.bathroom
+        state: playing
+      sequence:
+      - action: unifi.reconnect_client
+        metadata: {}
+        data:
+          device_id: 7ff037c01f437519717d932cedd8bb25
+      - delay:
+          hours: 0
+          minutes: 0
+          seconds: 10
+          milliseconds: 0
+      - action: media_player.join
+        metadata: {}
+        data:
+          group_members:
+          - media_player.bathroom
+        target:
+          entity_id: media_player.group
+      - delay:
+          hours: 0
+          minutes: 0
+          seconds: 5
+          milliseconds: 0
+      - if:
+        - condition: not
+          conditions:
+          - condition: state
+            entity_id: media_player.group
+            state: playing
+        then:
+        - action: media_player.media_play
+          metadata: {}
+          data: {}
+          target:
+            entity_id: media_player.group
+    - alias: reconnect
+      conditions:
+      - condition: trigger
+        id:
+        - 07:00
+      sequence:
+      - action: unifi.reconnect_client
+        metadata: {}
+        data:
+          device_id: 7ff037c01f437519717d932cedd8bb25
   - choose:
-    - alias: lights on - join bedroom
+    - alias: lights on - join group
       conditions:
       - condition: trigger
         id:
         - lights on
       - condition: state
-        entity_id: media_player.bedroom
+        entity_id: media_player.group
         state:
         - playing
       sequence:
+      - action: media_player.turn_on
+        metadata: {}
+        target:
+          entity_id: media_player.bathroom
+        data: {}
       - action: media_player.join
         metadata: {}
         target:
-          entity_id: media_player.bedroom
+          entity_id: media_player.group
         data:
           group_members:
           - media_player.bathroom
@@ -73,7 +139,7 @@
           - action: media_player.volume_set
             metadata: {}
             data:
-              volume_level: 0.3
+              volume_level: 0.25
             target:
               entity_id: media_player.bathroom
         - alias: Non-workday, before 10:00
@@ -87,7 +153,7 @@
           - action: media_player.volume_set
             metadata: {}
             data:
-              volume_level: 0.3
+              volume_level: 0.25
             target:
               entity_id: media_player.bathroom
         - alias: Workday, from 09:00
@@ -198,16 +264,12 @@
           minutes: 0
           seconds: 10
           milliseconds: 0
-      - action: media_player.unjoin
-        metadata: {}
-        target:
-          entity_id: media_player.bathroom
-        data: {}
       - action: media_player.turn_off
         metadata: {}
         target:
           entity_id: media_player.bathroom
         data: {}
+        continue_on_error: true
     - conditions:
       - condition: trigger
         id:
@@ -232,64 +294,12 @@
         state:
         - 'on'
       sequence:
-      - alias: Set volume
-        choose:
-        - alias: Workday, before 09:00
-          conditions:
-          - condition: state
-            entity_id: binary_sensor.workday_sensor
-            state: 'on'
-          - condition: time
-            before: 09:00:00
-          sequence:
-          - action: media_player.volume_set
-            metadata: {}
-            data:
-              volume_level: 0.3
-            target:
-              entity_id: media_player.bathroom
-        - alias: Non-workday, before 10:00
-          conditions:
-          - condition: state
-            entity_id: binary_sensor.workday_sensor
-            state: 'off'
-          - condition: time
-            before: '10:00:00'
-          sequence:
-          - action: media_player.volume_set
-            metadata: {}
-            data:
-              volume_level: 0.3
-            target:
-              entity_id: media_player.bathroom
-        - alias: Workday, from 09:00
-          conditions:
-          - condition: state
-            entity_id: binary_sensor.workday_sensor
-            state: 'on'
-          - condition: time
-            after: 09:00:00
-          sequence:
-          - action: media_player.volume_set
-            metadata: {}
-            data:
-              volume_level: 0.35
-            target:
-              entity_id: media_player.bathroom
-        - alias: Non-workday, from 10:00
-          conditions:
-          - condition: state
-            entity_id: binary_sensor.workday_sensor
-            state: 'off'
-          - condition: time
-            after: '10:00:00'
-          sequence:
-          - action: media_player.volume_set
-            metadata: {}
-            data:
-              volume_level: 0.35
-            target:
-              entity_id: media_player.bathroom
+      - action: media_player.volume_set
+        metadata: {}
+        data:
+          volume_level: 0.35
+        target:
+          entity_id: media_player.bathroom
       alias: shower off - volume down
   mode: restart
 - id: '1704667361587'
@@ -1787,25 +1797,91 @@
       hours: 0
       minutes: 0
       seconds: 3
+  - trigger: time
+    at: 07:00:00
+    id: 07:00
+    alias: daily reconnect
   conditions: []
   actions:
-  - choose:
-    - conditions:
+  - alias: daily reconnect
+    choose:
+    - alias: reconnect and rejoin
+      conditions:
       - condition: trigger
         id:
-        - lights on
+        - 07:00
       - condition: state
-        entity_id: media_player.bedroom
-        state:
-        - playing
+        entity_id: media_player.group
+        state: playing
+      - condition: state
+        entity_id: media_player.gym
+        state: playing
       sequence:
+      - action: unifi.reconnect_client
+        metadata: {}
+        data:
+          device_id: a9dcfbbd8121e090333983a5e3eee859
+      - delay:
+          hours: 0
+          minutes: 0
+          seconds: 10
+          milliseconds: 0
       - action: media_player.join
         metadata: {}
         data:
           group_members:
           - media_player.gym
         target:
-          entity_id: media_player.bedroom
+          entity_id: media_player.group
+      - delay:
+          hours: 0
+          minutes: 0
+          seconds: 5
+          milliseconds: 0
+      - if:
+        - condition: not
+          conditions:
+          - condition: state
+            entity_id: media_player.group
+            state: playing
+        then:
+        - action: media_player.media_play
+          metadata: {}
+          data: {}
+          target:
+            entity_id: media_player.group
+    - alias: reconnect
+      conditions:
+      - condition: trigger
+        id:
+        - 07:00
+      sequence:
+      - action: unifi.reconnect_client
+        metadata: {}
+        data:
+          device_id: a9dcfbbd8121e090333983a5e3eee859
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - lights on
+      - condition: state
+        entity_id: media_player.group
+        state:
+        - playing
+      sequence:
+      - action: media_player.turn_on
+        metadata: {}
+        target:
+          entity_id: media_player.gym
+        data: {}
+      - action: media_player.join
+        metadata: {}
+        data:
+          group_members:
+          - media_player.gym
+        target:
+          entity_id: media_player.group
       - action: media_player.volume_set
         data:
           volume_level: 0.35
@@ -1834,16 +1910,12 @@
           minutes: 0
           seconds: 10
           milliseconds: 0
-      - action: media_player.unjoin
-        metadata: {}
-        data: {}
-        target:
-          entity_id: media_player.gym
       - action: media_player.turn_off
         metadata: {}
         data: {}
         target:
           entity_id: media_player.gym
+        continue_on_error: true
       alias: lights off - unjoin and speaker off
     - conditions:
       - condition: trigger
@@ -1869,7 +1941,7 @@
           group_members:
           - media_player.gym
         target:
-          entity_id: media_player.bedroom
+          entity_id: media_player.group
   mode: restart
 - id: '1706168546378'
   alias: Hallway Motion
@@ -1984,6 +2056,15 @@
       hours: 0
       minutes: 0
       seconds: 30
+  - alias: stream lost
+    id: stream lost
+    trigger: state
+    entity_id:
+    - media_player.bedroom_kef
+    from:
+    - playing
+    to:
+    - unavailable
   conditions: []
   actions:
   - choose:
@@ -2014,17 +2095,78 @@
         id:
         - player idle
       sequence:
+      - action: media_player.join
+        metadata: {}
+        data:
+          group_members:
+          - media_player.bedroom
+        target:
+          entity_id: media_player.group
       - action: media_player.media_next_track
         metadata: {}
         data: {}
         target:
-          entity_id: media_player.bedroom
+          entity_id: media_player.group
       - action: media_player.media_play
         metadata: {}
         data: {}
         target:
-          entity_id: media_player.bedroom
+          entity_id: media_player.group
       alias: player idle
+    - alias: stream lost - rejoin and resume
+      conditions:
+      - condition: trigger
+        id:
+        - stream lost
+      sequence:
+      - wait_for_trigger:
+        - trigger: state
+          entity_id:
+          - media_player.bedroom_kef
+          from:
+          - unavailable
+        timeout:
+          hours: 0
+          minutes: 10
+          seconds: 0
+          milliseconds: 0
+        continue_on_timeout: false
+      - delay:
+          hours: 0
+          minutes: 0
+          seconds: 20
+          milliseconds: 0
+      - if:
+        - condition: not
+          conditions:
+          - condition: state
+            entity_id: media_player.group
+            state: playing
+        then:
+        - action: media_player.join
+          metadata: {}
+          data:
+            group_members:
+            - media_player.bedroom
+          target:
+            entity_id: media_player.group
+        - delay:
+            hours: 0
+            minutes: 0
+            seconds: 5
+            milliseconds: 0
+        - if:
+          - condition: not
+            conditions:
+            - condition: state
+              entity_id: media_player.group
+              state: playing
+          then:
+          - action: media_player.media_play
+            metadata: {}
+            data: {}
+            target:
+              entity_id: media_player.group
   mode: parallel
 - id: '1706694278160'
   alias: Heating Pump 0
@@ -2392,7 +2534,7 @@
       button_1_light_schedule: schedule.lights_bright
       button_1_light_auto_adjust_brightness: false
       button_1_light_auto_adjust_color_temp: false
-      button_3_media_leader: media_player.bedroom
+      button_3_media_leader: media_player.group
       button_3_media: media_player.bathroom
       button_3_short_release_media_mode:
       - turn_on
@@ -2551,7 +2693,7 @@
       button_1_light_auto_adjust_brightness: false
       button_1_light_auto_adjust_color_temp: false
       button_3_media: media_player.gameroom
-      button_3_media_leader: media_player.bedroom
+      button_3_media_leader: media_player.group
       button_3_short_release_media_mode:
       - turn_on
       - join
@@ -2729,7 +2871,7 @@
       button_1_light_auto_adjust_brightness: false
       button_1_light_auto_adjust_color_temp: false
       button_3_media: media_player.kitchen
-      button_3_media_leader: media_player.bedroom
+      button_3_media_leader: media_player.group
       button_3_short_release_media_mode:
       - turn_on
       - join
@@ -2787,7 +2929,7 @@
       button_1_light_auto_adjust_brightness: false
       button_1_light_auto_adjust_color_temp: false
       button_3_media: media_player.gym
-      button_3_media_leader: media_player.bedroom
+      button_3_media_leader: media_player.group
       button_3_short_release_media_mode:
       - turn_on
       - join
@@ -2848,8 +2990,10 @@
       button_3_media: media_player.bedroom
       button_3_short_release_media_mode:
       - turn_on
+      - join
       button_3_long_release_media_mode:
       - turn_off
+      - unjoin
       button_2_short_release:
       - action: input_select.select_next
         data:
@@ -2878,6 +3022,7 @@
         metadata: {}
         target:
           entity_id: input_select.bedroom_covers
+      button_3_media_leader: media_player.group
 - id: '1736812743223'
   alias: Bedroom Alex Button
   description: ''
@@ -3607,7 +3752,7 @@
       button_1_light_auto_adjust_brightness: false
       button_1_light_auto_adjust_color_temp: false
       button_3_media: media_player.gameroom
-      button_3_media_leader: media_player.bedroom
+      button_3_media_leader: media_player.group
       button_3_short_release_media_mode:
       - turn_on
       - join
@@ -5777,28 +5922,78 @@
     id: 07:00
   conditions: []
   actions:
+  - alias: daily reconnect
+    choose:
+    - alias: reconnect and join
+      conditions:
+      - condition: trigger
+        id:
+        - 07:00
+      - condition: state
+        entity_id: media_player.group
+        state: playing
+      sequence:
+      - action: unifi.reconnect_client
+        metadata: {}
+        data:
+          device_id: 10ade176d913ac86e3f229787344b792
+      - delay:
+          hours: 0
+          minutes: 0
+          seconds: 10
+          milliseconds: 0
+      - action: media_player.join
+        metadata: {}
+        data:
+          group_members:
+          - media_player.kitchen
+        target:
+          entity_id: media_player.group
+      - delay:
+          hours: 0
+          minutes: 0
+          seconds: 5
+          milliseconds: 0
+      - if:
+        - condition: not
+          conditions:
+          - condition: state
+            entity_id: media_player.group
+            state: playing
+        then:
+        - action: media_player.media_play
+          metadata: {}
+          data: {}
+          target:
+            entity_id: media_player.group
+    - alias: reconnect
+      conditions:
+      - condition: trigger
+        id:
+        - 07:00
+      sequence:
+      - action: unifi.reconnect_client
+        metadata: {}
+        data:
+          device_id: 10ade176d913ac86e3f229787344b792
   - choose:
     - conditions:
       - condition: trigger
         id:
         - 01:00
       sequence:
-      - action: media_player.unjoin
-        metadata: {}
-        data: {}
-        target:
-          entity_id: media_player.kitchen
       - action: media_player.turn_off
         metadata: {}
         data: {}
         target:
           entity_id: media_player.kitchen
+        continue_on_error: true
     - conditions:
       - condition: trigger
         id:
         - player idle
       - condition: state
-        entity_id: media_player.bedroom
+        entity_id: media_player.group
         state:
         - playing
       - condition: time
@@ -5832,33 +6027,8 @@
           group_members:
           - media_player.kitchen
         target:
-          entity_id: media_player.bedroom
+          entity_id: media_player.group
       alias: player idle
-    - conditions:
-      - condition: trigger
-        id:
-        - 07:00
-      - condition: state
-        entity_id: media_player.bedroom
-        state:
-        - playing
-      sequence:
-      - action: unifi.reconnect_client
-        metadata: {}
-        data:
-          device_id: 10ade176d913ac86e3f229787344b792
-      - delay:
-          hours: 0
-          minutes: 0
-          seconds: 10
-          milliseconds: 0
-      - action: media_player.join
-        metadata: {}
-        data:
-          group_members:
-          - media_player.kitchen
-        target:
-          entity_id: media_player.bedroom
   mode: parallel
 - id: '1764237963995'
   alias: Office Motion
@@ -6499,79 +6669,152 @@
     - media_player.alex_tv_cast
     from:
     to:
+    id: alex tv
   - trigger: state
     entity_id:
     - media_player.deni_tv_cast
     from:
     to:
+    id: deni tv
+  - trigger: time
+    at: 07:00:00
+    id: 07:00
+    alias: daily reconnect
   conditions: []
   actions:
+  - alias: daily reconnect
+    choose:
+    - alias: reconnect and rejoin
+      conditions:
+      - condition: trigger
+        id:
+        - 07:00
+      - condition: state
+        entity_id: media_player.group
+        state: playing
+      - condition: state
+        entity_id: media_player.gameroom
+        state: playing
+      sequence:
+      - action: unifi.reconnect_client
+        metadata: {}
+        data:
+          device_id: ccaf3f812f760fd8c2c655e2eac09b9d
+      - delay:
+          hours: 0
+          minutes: 0
+          seconds: 10
+          milliseconds: 0
+      - action: media_player.join
+        metadata: {}
+        data:
+          group_members:
+          - media_player.gameroom
+        target:
+          entity_id: media_player.group
+      - delay:
+          hours: 0
+          minutes: 0
+          seconds: 5
+          milliseconds: 0
+      - if:
+        - condition: not
+          conditions:
+          - condition: state
+            entity_id: media_player.group
+            state: playing
+        then:
+        - action: media_player.media_play
+          metadata: {}
+          data: {}
+          target:
+            entity_id: media_player.group
+    - alias: reconnect
+      conditions:
+      - condition: trigger
+        id:
+        - 07:00
+      sequence:
+      - action: unifi.reconnect_client
+        metadata: {}
+        data:
+          device_id: ccaf3f812f760fd8c2c655e2eac09b9d
   - alias: Alex TV
-    choose:
-    - alias: Playing
-      conditions:
-      - condition: state
-        entity_id: media_player.alex_tv_cast
-        state: playing
-      sequence:
-      - action: light.turn_on
-        data:
-          brightness_pct: '{{ states(''input_number.adaptive_brightness_dimmed'')
-            | int }}'
-          color_temp_kelvin: '{{ states(''input_number.adaptive_color_temp_dimmed'')
-            | int }}'
-          transition: 30
-        metadata: {}
-        target:
-          entity_id: light.alex_tv_light
-    - alias: Not playing
-      conditions:
-      - condition: state
-        entity_id: media_player.alex_tv_cast
-        state:
-        - 'off'
-        - idle
-        - paused
-      sequence:
-      - action: light.turn_off
-        metadata: {}
-        data:
-          transition: 30
-        target:
-          entity_id: light.alex_tv_light
+    if:
+    - condition: trigger
+      id:
+      - alex tv
+    then:
+    - choose:
+      - alias: Playing
+        conditions:
+        - condition: state
+          entity_id: media_player.alex_tv_cast
+          state: playing
+        sequence:
+        - action: light.turn_on
+          data:
+            brightness_pct: '{{ states(''input_number.adaptive_brightness_dimmed'')
+              | int }}'
+            color_temp_kelvin: '{{ states(''input_number.adaptive_color_temp_dimmed'')
+              | int }}'
+            transition: 30
+          metadata: {}
+          target:
+            entity_id: light.alex_tv_light
+      - alias: Not playing
+        conditions:
+        - condition: state
+          entity_id: media_player.alex_tv_cast
+          state:
+          - 'off'
+          - idle
+          - paused
+        sequence:
+        - action: light.turn_off
+          metadata: {}
+          data:
+            transition: 30
+          target:
+            entity_id: light.alex_tv_light
   - alias: Deni TV
-    choose:
-    - alias: Playing
-      conditions:
-      - condition: state
-        entity_id: media_player.deni_tv_cast
-        state: playing
-      sequence:
-      - action: light.turn_on
-        data:
-          brightness_pct: '{{ states(''input_number.adaptive_brightness_dimmed'')
-            | int }}'
-          color_temp_kelvin: '{{ states(''input_number.adaptive_color_temp_dimmed'')
-            | int }}'
-          transition: 30
-        metadata: {}
-        target:
-          entity_id: light.deni_tv_light
-    - alias: Not playing
-      conditions:
-      - condition: state
-        entity_id: media_player.deni_tv_cast
-        state:
-        - 'off'
-        - idle
-        - paused
-      sequence:
-      - action: light.turn_off
-        metadata: {}
-        data:
-          transition: 30
-        target:
-          entity_id: light.deni_tv_light
+    if:
+    - condition: trigger
+      id:
+      - deni tv
+    then:
+    - choose:
+      - alias: Playing
+        conditions:
+        - condition: state
+          entity_id: media_player.deni_tv_cast
+          state: playing
+        sequence:
+        - action: light.turn_on
+          data:
+            brightness_pct: '{{ states(''input_number.adaptive_brightness_dimmed'')
+              | int }}'
+            color_temp_kelvin: '{{ states(''input_number.adaptive_color_temp_dimmed'')
+              | int }}'
+            transition: 30
+          metadata: {}
+          target:
+            entity_id: light.deni_tv_light
+      - alias: Not playing
+        conditions:
+        - condition: state
+          entity_id: media_player.deni_tv_cast
+          state:
+          - 'off'
+          - idle
+          - paused
+        sequence:
+        - action: light.turn_off
+          metadata: {}
+          data:
+            transition: 30
+          target:
+            entity_id: light.deni_tv_light
   mode: restart
 - id: '1776680386659'
   alias: System - Restart VS Code Server
