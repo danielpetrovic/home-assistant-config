@@ -20,3 +20,52 @@ template:
         state: >
           {{ states.switch | selectattr('state', 'eq', 'on') | list | count }}
         icon: mdi:toggle-switch
+  - sensor:
+      - name: "Shutters"
+        unique_id: shutters
+        state: >
+          {{ states.cover
+             | selectattr('entity_id', 'search', '_shutter$')
+             | selectattr('state', 'in', ['open', 'opening', 'closing'])
+             | list | count }}
+        icon: >
+          {{ 'mdi:window-shutter-open' if states('sensor.shutters') | int(0) > 0 else 'mdi:window-shutter' }}
+  # Battery status per floor for the battery shutters (High / Medium / Low text sensors).
+  # State: Low if any is Low, Medium if any other is not High (incl. unavailable), else OK.
+  - sensor:
+      - name: "Shutter Battery Ground Floor"
+        unique_id: shutter_battery_ground_floor
+        state: >
+          {% set l = ['sensor.shed_garden_shutter_battery'] %}
+          {{ 'Low' if l | map('states') | select('eq', 'Low') | list | count > 0
+             else ('Medium' if l | map('states') | reject('eq', 'High') | list | count > 0 else 'OK') }}
+        attributes:
+          batteries: >
+            {% set l = ['sensor.shed_garden_shutter_battery'] %}
+            {% for e in l if not is_state(e, 'High') -%}
+            {{ state_attr(e, 'friendly_name') | replace(' Shutter Battery', '') }} ({{ states(e) }}){{ ', ' if not loop.last }}
+            {%- endfor %}
+      - name: "Shutter Battery First Floor"
+        unique_id: shutter_battery_first_floor
+        state: >
+          {% set l = ['sensor.bedroom_left_shutter_battery', 'sensor.bedroom_middle_shutter_battery', 'sensor.bedroom_right_shutter_battery', 'sensor.gym_shutter_battery', 'sensor.hallway_shutter_battery', 'sensor.office_shutter_battery'] %}
+          {{ 'Low' if l | map('states') | select('eq', 'Low') | list | count > 0
+             else ('Medium' if l | map('states') | reject('eq', 'High') | list | count > 0 else 'OK') }}
+        attributes:
+          batteries: >
+            {% set l = ['sensor.bedroom_left_shutter_battery', 'sensor.bedroom_middle_shutter_battery', 'sensor.bedroom_right_shutter_battery', 'sensor.gym_shutter_battery', 'sensor.hallway_shutter_battery', 'sensor.office_shutter_battery'] %}
+            {% for e in l if not is_state(e, 'High') -%}
+            {{ state_attr(e, 'friendly_name') | replace(' Shutter Battery', '') }} ({{ states(e) }}){{ ', ' if not loop.last }}
+            {%- endfor %}
+      - name: "Shutter Battery Second Floor"
+        unique_id: shutter_battery_second_floor
+        state: >
+          {% set l = ['sensor.gameroom_left_shutter_battery', 'sensor.gameroom_right_shutter_battery'] %}
+          {{ 'Low' if l | map('states') | select('eq', 'Low') | list | count > 0
+             else ('Medium' if l | map('states') | reject('eq', 'High') | list | count > 0 else 'OK') }}
+        attributes:
+          batteries: >
+            {% set l = ['sensor.gameroom_left_shutter_battery', 'sensor.gameroom_right_shutter_battery'] %}
+            {% for e in l if not is_state(e, 'High') -%}
+            {{ state_attr(e, 'friendly_name') | replace(' Shutter Battery', '') }} ({{ states(e) }}){{ ', ' if not loop.last }}
+            {%- endfor %}
