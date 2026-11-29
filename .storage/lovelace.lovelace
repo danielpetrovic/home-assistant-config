@@ -831,7 +831,7 @@
                     },
                     {
                       "type": "media-control",
-                      "entity": "media_player.bedroom",
+                      "entity": "media_player.group",
                       "name": "Music Assistant"
                     },
                     {
@@ -1002,6 +1002,44 @@
                 {
                   "condition": "numeric_state",
                   "entity": "sensor.lights",
+                  "above": 0
+                }
+              ]
+            },
+            {
+              "type": "entity",
+              "entity": "sensor.shutters",
+              "show_entity_picture": false,
+              "tap_action": {
+                "action": "navigate",
+                "navigation_path": "/lovelace/covers"
+              },
+              "color": "light-grey",
+              "visibility": [
+                {
+                  "condition": "numeric_state",
+                  "entity": "sensor.shutters",
+                  "below": 1
+                }
+              ],
+              "display_type": "minimal"
+            },
+            {
+              "type": "entity",
+              "show_name": false,
+              "show_state": false,
+              "show_icon": true,
+              "entity": "sensor.shutters",
+              "show_entity_picture": false,
+              "tap_action": {
+                "action": "navigate",
+                "navigation_path": "/lovelace/covers"
+              },
+              "color": "purple",
+              "visibility": [
+                {
+                  "condition": "numeric_state",
+                  "entity": "sensor.shutters",
                   "above": 0
                 }
               ]
@@ -1728,6 +1766,40 @@
             },
             {
               "type": "entity",
+              "entity": "sensor.shutters",
+              "show_entity_picture": false,
+              "tap_action": {
+                "action": "navigate",
+                "navigation_path": "/lovelace/covers"
+              },
+              "color": "light-grey",
+              "visibility": [
+                {
+                  "condition": "numeric_state",
+                  "entity": "sensor.shutters",
+                  "below": 1
+                }
+              ]
+            },
+            {
+              "type": "entity",
+              "entity": "sensor.shutters",
+              "show_entity_picture": false,
+              "tap_action": {
+                "action": "navigate",
+                "navigation_path": "/lovelace/covers"
+              },
+              "color": "purple",
+              "visibility": [
+                {
+                  "condition": "numeric_state",
+                  "entity": "sensor.shutters",
+                  "above": 0
+                }
+              ]
+            },
+            {
+              "type": "entity",
               "entity": "sensor.switches",
               "color": "light-grey",
               "visibility": [
@@ -1825,6 +1897,834 @@
           ],
           "cards": [],
           "theme": "Enhanced Grey"
+        },
+        {
+          "type": "sections",
+          "path": "covers",
+          "max_columns": 3,
+          "icon": "mdi:window-shutter",
+          "title": "Covers",
+          "subview": true,
+          "cards": [],
+          "theme": "Enhanced Grey",
+          "badges": [
+            {
+              "type": "entity",
+              "entity": "sensor.lights",
+              "show_entity_picture": false,
+              "tap_action": {
+                "action": "navigate",
+                "navigation_path": "/lovelace/lights"
+              },
+              "color": "light-grey",
+              "visibility": [
+                {
+                  "condition": "numeric_state",
+                  "entity": "sensor.lights",
+                  "below": 1
+                }
+              ]
+            },
+            {
+              "type": "entity",
+              "entity": "sensor.lights",
+              "show_entity_picture": false,
+              "tap_action": {
+                "action": "navigate",
+                "navigation_path": "/lovelace/lights"
+              },
+              "color": "amber",
+              "visibility": [
+                {
+                  "condition": "numeric_state",
+                  "entity": "sensor.lights",
+                  "above": 0
+                }
+              ]
+            },
+            {
+              "type": "entity",
+              "entity": "sensor.shutters",
+              "show_entity_picture": false,
+              "tap_action": {
+                "action": "navigate",
+                "navigation_path": "/lovelace/covers"
+              },
+              "color": "light-grey",
+              "visibility": [
+                {
+                  "condition": "numeric_state",
+                  "entity": "sensor.shutters",
+                  "below": 1
+                }
+              ]
+            },
+            {
+              "type": "entity",
+              "entity": "sensor.shutters",
+              "show_entity_picture": false,
+              "tap_action": {
+                "action": "navigate",
+                "navigation_path": "/lovelace/covers"
+              },
+              "color": "purple",
+              "visibility": [
+                {
+                  "condition": "numeric_state",
+                  "entity": "sensor.shutters",
+                  "above": 0
+                }
+              ]
+            },
+            {
+              "type": "entity",
+              "entity": "sensor.switches",
+              "color": "light-grey",
+              "visibility": [
+                {
+                  "condition": "numeric_state",
+                  "entity": "sensor.switches",
+                  "below": 1
+                }
+              ],
+              "tap_action": {
+                "action": "navigate",
+                "navigation_path": "/lovelace/switches"
+              }
+            },
+            {
+              "type": "entity",
+              "entity": "sensor.switches",
+              "color": "amber",
+              "visibility": [
+                {
+                  "condition": "numeric_state",
+                  "entity": "sensor.switches",
+                  "above": 0
+                }
+              ],
+              "tap_action": {
+                "action": "navigate",
+                "navigation_path": "/lovelace/switches"
+              }
+            },
+            {
+              "type": "entity",
+              "entity": "sensor.cooling",
+              "tap_action": {
+                "action": "navigate",
+                "navigation_path": "/lovelace/climate"
+              },
+              "visibility": [
+                {
+                  "condition": "numeric_state",
+                  "entity": "sensor.cooling",
+                  "below": 1
+                }
+              ],
+              "color": "light-grey"
+            },
+            {
+              "type": "entity",
+              "entity": "sensor.cooling",
+              "tap_action": {
+                "action": "navigate",
+                "navigation_path": "/lovelace/climate"
+              },
+              "visibility": [
+                {
+                  "condition": "numeric_state",
+                  "entity": "sensor.cooling",
+                  "above": 0
+                }
+              ],
+              "color": "blue"
+            },
+            {
+              "type": "entity",
+              "entity": "sensor.heating",
+              "tap_action": {
+                "action": "navigate",
+                "navigation_path": "/lovelace/climate"
+              },
+              "visibility": [
+                {
+                  "condition": "numeric_state",
+                  "entity": "sensor.heating",
+                  "below": 1
+                }
+              ],
+              "color": "light-grey"
+            },
+            {
+              "type": "entity",
+              "entity": "sensor.heating",
+              "tap_action": {
+                "action": "navigate",
+                "navigation_path": "/lovelace/climate"
+              },
+              "visibility": [
+                {
+                  "condition": "numeric_state",
+                  "entity": "sensor.heating",
+                  "above": 0
+                }
+              ],
+              "color": "red"
+            }
+          ],
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "square": false,
+                  "type": "grid",
+                  "columns": 1,
+                  "cards": [
+                    {
+                      "type": "button",
+                      "icon": "mdi:home-floor-0",
+                      "theme": "Enhanced Black",
+                      "tap_action": {
+                        "action": "none"
+                      },
+                      "hold_action": {
+                        "action": "none"
+                      }
+                    },
+                    {
+                      "type": "conditional",
+                      "conditions": [
+                        {
+                          "condition": "state",
+                          "entity": "sensor.shutter_battery_ground_floor",
+                          "state": "OK"
+                        }
+                      ],
+                      "card": {
+                        "type": "tile",
+                        "entity": "sensor.shutter_battery_ground_floor",
+                        "name": "Batteries",
+                        "icon": "mdi:battery-check",
+                        "color": "green",
+                        "vertical": false,
+                        "state_content": [
+                          "state"
+                        ]
+                      }
+                    },
+                    {
+                      "type": "conditional",
+                      "conditions": [
+                        {
+                          "condition": "state",
+                          "entity": "sensor.shutter_battery_ground_floor",
+                          "state": "Medium"
+                        }
+                      ],
+                      "card": {
+                        "type": "tile",
+                        "entity": "sensor.shutter_battery_ground_floor",
+                        "name": "Batteries",
+                        "icon": "mdi:battery-medium",
+                        "color": "orange",
+                        "vertical": false,
+                        "state_content": [
+                          "state",
+                          "batteries"
+                        ]
+                      }
+                    },
+                    {
+                      "type": "conditional",
+                      "conditions": [
+                        {
+                          "condition": "state",
+                          "entity": "sensor.shutter_battery_ground_floor",
+                          "state": "Low"
+                        }
+                      ],
+                      "card": {
+                        "type": "tile",
+                        "entity": "sensor.shutter_battery_ground_floor",
+                        "name": "Batteries",
+                        "icon": "mdi:battery-alert",
+                        "color": "red",
+                        "vertical": false,
+                        "state_content": [
+                          "state",
+                          "batteries"
+                        ]
+                      }
+                    },
+                    {
+                      "type": "heading",
+                      "heading": "Garden",
+                      "icon": "mdi:flower",
+                      "heading_style": "subtitle"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.garden_shade",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "green"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.garden_shutter",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "dark-grey"
+                    },
+                    {
+                      "type": "heading",
+                      "heading": "Kitchen",
+                      "icon": "mdi:countertop-outline",
+                      "heading_style": "subtitle"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.kitchen_shade",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "green"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.kitchen_shutter",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "dark-grey"
+                    },
+                    {
+                      "type": "heading",
+                      "heading": "Living Room",
+                      "icon": "mdi:sofa",
+                      "heading_style": "subtitle"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.living_room_shade",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "green"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.living_room_shutter",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "dark-grey"
+                    },
+                    {
+                      "type": "heading",
+                      "heading": "Shed",
+                      "icon": "mdi:garage",
+                      "heading_style": "subtitle"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.shed_alleyway_shutter",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "dark-grey"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.shed_garden_shutter",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "dark-grey"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "square": false,
+                  "type": "grid",
+                  "columns": 1,
+                  "cards": [
+                    {
+                      "type": "button",
+                      "icon": "mdi:home-floor-1",
+                      "theme": "Enhanced Black",
+                      "tap_action": {
+                        "action": "none"
+                      },
+                      "hold_action": {
+                        "action": "none"
+                      }
+                    },
+                    {
+                      "type": "conditional",
+                      "conditions": [
+                        {
+                          "condition": "state",
+                          "entity": "sensor.shutter_battery_first_floor",
+                          "state": "OK"
+                        }
+                      ],
+                      "card": {
+                        "type": "tile",
+                        "entity": "sensor.shutter_battery_first_floor",
+                        "name": "Batteries",
+                        "icon": "mdi:battery-check",
+                        "color": "green",
+                        "vertical": false,
+                        "state_content": [
+                          "state"
+                        ]
+                      }
+                    },
+                    {
+                      "type": "conditional",
+                      "conditions": [
+                        {
+                          "condition": "state",
+                          "entity": "sensor.shutter_battery_first_floor",
+                          "state": "Medium"
+                        }
+                      ],
+                      "card": {
+                        "type": "tile",
+                        "entity": "sensor.shutter_battery_first_floor",
+                        "name": "Batteries",
+                        "icon": "mdi:battery-medium",
+                        "color": "orange",
+                        "vertical": false,
+                        "state_content": [
+                          "state",
+                          "batteries"
+                        ]
+                      }
+                    },
+                    {
+                      "type": "conditional",
+                      "conditions": [
+                        {
+                          "condition": "state",
+                          "entity": "sensor.shutter_battery_first_floor",
+                          "state": "Low"
+                        }
+                      ],
+                      "card": {
+                        "type": "tile",
+                        "entity": "sensor.shutter_battery_first_floor",
+                        "name": "Batteries",
+                        "icon": "mdi:battery-alert",
+                        "color": "red",
+                        "vertical": false,
+                        "state_content": [
+                          "state",
+                          "batteries"
+                        ]
+                      }
+                    },
+                    {
+                      "type": "heading",
+                      "heading": "Bedroom",
+                      "icon": "mdi:bed-king",
+                      "heading_style": "subtitle"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.bedroom_curtain",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "deep-orange"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.bedroom_left_shutter",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "dark-grey"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.bedroom_middle_shutter",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "dark-grey"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.bedroom_right_shutter",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "dark-grey"
+                    },
+                    {
+                      "type": "heading",
+                      "heading": "Gym",
+                      "icon": "mdi:dumbbell",
+                      "heading_style": "subtitle"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.gym_curtain",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "red"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.gym_shutter",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "dark-grey"
+                    },
+                    {
+                      "type": "heading",
+                      "heading": "Hallway",
+                      "icon": "mdi:stairs",
+                      "heading_style": "subtitle"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.hallway_shade",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "blue"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.hallway_shutter",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "dark-grey"
+                    },
+                    {
+                      "type": "heading",
+                      "heading": "Office",
+                      "icon": "mdi:desk",
+                      "heading_style": "subtitle"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.office_left_shade",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "blue"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.office_right_shade",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "blue"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.office_shutter",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "dark-grey"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "square": false,
+                  "type": "grid",
+                  "columns": 1,
+                  "cards": [
+                    {
+                      "show_name": true,
+                      "show_icon": true,
+                      "type": "button",
+                      "icon": "mdi:home-floor-2",
+                      "theme": "Enhanced Black",
+                      "tap_action": {
+                        "action": "none"
+                      },
+                      "hold_action": {
+                        "action": "none"
+                      }
+                    },
+                    {
+                      "type": "conditional",
+                      "conditions": [
+                        {
+                          "condition": "state",
+                          "entity": "sensor.shutter_battery_second_floor",
+                          "state": "OK"
+                        }
+                      ],
+                      "card": {
+                        "type": "tile",
+                        "entity": "sensor.shutter_battery_second_floor",
+                        "name": "Batteries",
+                        "icon": "mdi:battery-check",
+                        "color": "green",
+                        "vertical": false,
+                        "state_content": [
+                          "state"
+                        ]
+                      }
+                    },
+                    {
+                      "type": "conditional",
+                      "conditions": [
+                        {
+                          "condition": "state",
+                          "entity": "sensor.shutter_battery_second_floor",
+                          "state": "Medium"
+                        }
+                      ],
+                      "card": {
+                        "type": "tile",
+                        "entity": "sensor.shutter_battery_second_floor",
+                        "name": "Batteries",
+                        "icon": "mdi:battery-medium",
+                        "color": "orange",
+                        "vertical": false,
+                        "state_content": [
+                          "state",
+                          "batteries"
+                        ]
+                      }
+                    },
+                    {
+                      "type": "conditional",
+                      "conditions": [
+                        {
+                          "condition": "state",
+                          "entity": "sensor.shutter_battery_second_floor",
+                          "state": "Low"
+                        }
+                      ],
+                      "card": {
+                        "type": "tile",
+                        "entity": "sensor.shutter_battery_second_floor",
+                        "name": "Batteries",
+                        "icon": "mdi:battery-alert",
+                        "color": "red",
+                        "vertical": false,
+                        "state_content": [
+                          "state",
+                          "batteries"
+                        ]
+                      }
+                    },
+                    {
+                      "type": "heading",
+                      "heading": "Gameroom",
+                      "icon": "mdi:controller",
+                      "heading_style": "subtitle"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.gameroom_left_1_shade",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "deep-purple"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.gameroom_left_2_shade",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "deep-purple"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.gameroom_right_1_shade",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "deep-purple"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.gameroom_right_2_shade",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "deep-purple"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.gameroom_left_shutter",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "dark-grey"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.gameroom_right_shutter",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "dark-grey"
+                    },
+                    {
+                      "type": "heading",
+                      "heading": "Roof Terrace",
+                      "icon": "mdi:balcony",
+                      "heading_style": "subtitle"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.roof_terrace_shade",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "deep-purple"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.roof_terrace_shutter",
+                      "vertical": false,
+                      "features_position": "inline",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "color": "dark-grey"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         },
         {
           "title": "Switches",
@@ -2488,6 +3388,46 @@
                 {
                   "condition": "numeric_state",
                   "entity": "sensor.lights",
+                  "above": 0
+                }
+              ]
+            },
+            {
+              "type": "entity",
+              "show_name": false,
+              "show_state": true,
+              "show_icon": true,
+              "entity": "sensor.shutters",
+              "show_entity_picture": false,
+              "tap_action": {
+                "action": "navigate",
+                "navigation_path": "/lovelace/covers"
+              },
+              "color": "light-grey",
+              "visibility": [
+                {
+                  "condition": "numeric_state",
+                  "entity": "sensor.shutters",
+                  "below": 1
+                }
+              ]
+            },
+            {
+              "type": "entity",
+              "show_name": false,
+              "show_state": true,
+              "show_icon": true,
+              "entity": "sensor.shutters",
+              "show_entity_picture": false,
+              "tap_action": {
+                "action": "navigate",
+                "navigation_path": "/lovelace/covers"
+              },
+              "color": "purple",
+              "visibility": [
+                {
+                  "condition": "numeric_state",
+                  "entity": "sensor.shutters",
                   "above": 0
                 }
               ]
@@ -9888,6 +10828,120 @@
                   "columns": 2
                 }
               ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Plants",
+                  "heading_style": "subtitle",
+                  "icon": "mdi:flower"
+                },
+                {
+                  "type": "heading",
+                  "heading": "Dracaena fragrans",
+                  "heading_style": "subtitle"
+                },
+                {
+                  "type": "grid",
+                  "columns": 2,
+                  "square": false,
+                  "cards": [
+                    {
+                      "type": "tile",
+                      "entity": "sensor.dracaena_fragrans_status",
+                      "name": "Status",
+                      "vertical": false,
+                      "hide_state": false,
+                      "show_entity_picture": false,
+                      "color": "green",
+                      "visibility": [
+                        {
+                          "condition": "state",
+                          "entity": "sensor.dracaena_fragrans_status",
+                          "state": [
+                            "ok"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.dracaena_fragrans_status",
+                      "name": "Status",
+                      "vertical": false,
+                      "hide_state": false,
+                      "show_entity_picture": false,
+                      "color": "blue",
+                      "visibility": [
+                        {
+                          "condition": "state",
+                          "entity": "sensor.dracaena_fragrans_status",
+                          "state": [
+                            "needs water"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.dracaena_fragrans_status",
+                      "name": "Status",
+                      "vertical": false,
+                      "hide_state": false,
+                      "show_entity_picture": false,
+                      "color": "orange",
+                      "visibility": [
+                        {
+                          "condition": "state",
+                          "entity": "sensor.dracaena_fragrans_status",
+                          "state": [
+                            "too wet",
+                            "too cold",
+                            "too hot",
+                            "battery low"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.dracaena_fragrans_status",
+                      "name": "Status",
+                      "vertical": false,
+                      "hide_state": false,
+                      "show_entity_picture": false,
+                      "visibility": [
+                        {
+                          "condition": "state",
+                          "entity": "sensor.dracaena_fragrans_status",
+                          "state": [
+                            "unavailable",
+                            "unknown"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.dracaena_fragrans_soil_moisture",
+                      "name": "Soil Moisture",
+                      "icon": "mdi:water-percent",
+                      "color": "blue",
+                      "vertical": false,
+                      "hide_state": false,
+                      "show_entity_picture": false,
+                      "features": [
+                        {
+                          "type": "trend-graph"
+                        }
+                      ],
+                      "features_position": "bottom"
+                    }
+                  ]
+                }
+              ]
             }
           ],
           "cards": [],
@@ -11543,7 +12597,7 @@
                     },
                     {
                       "type": "media-control",
-                      "entity": "media_player.bedroom"
+                      "entity": "media_player.group"
                     },
                     {
                       "type": "tile",
@@ -12053,7 +13107,14 @@
               "show_name": false,
               "show_state": true,
               "show_icon": true,
-              "entity": "binary_sensor.laundry_room_alarm_water_leak"
+              "entity": "binary_sensor.laundry_room_machines_alarm_water_leak"
+            },
+            {
+              "type": "entity",
+              "show_name": false,
+              "show_state": true,
+              "show_icon": true,
+              "entity": "binary_sensor.laundry_room_ventilation_alarm_water_leak"
             },
             {
               "type": "entity",
@@ -13643,6 +14704,212 @@
                     {
                       "type": "tile",
                       "entity": "sensor.ficus_elastica_belize_soil_moisture",
+                      "name": "Soil Moisture",
+                      "icon": "mdi:water-percent",
+                      "color": "blue",
+                      "vertical": false,
+                      "hide_state": false,
+                      "show_entity_picture": false,
+                      "features": [
+                        {
+                          "type": "trend-graph"
+                        }
+                      ],
+                      "features_position": "bottom"
+                    }
+                  ]
+                },
+                {
+                  "type": "heading",
+                  "heading": "Tradescantia zebrina",
+                  "heading_style": "subtitle"
+                },
+                {
+                  "type": "grid",
+                  "columns": 2,
+                  "square": false,
+                  "cards": [
+                    {
+                      "type": "tile",
+                      "entity": "sensor.tradescantia_zebrina_status",
+                      "name": "Status",
+                      "vertical": false,
+                      "hide_state": false,
+                      "show_entity_picture": false,
+                      "color": "green",
+                      "visibility": [
+                        {
+                          "condition": "state",
+                          "entity": "sensor.tradescantia_zebrina_status",
+                          "state": [
+                            "ok"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.tradescantia_zebrina_status",
+                      "name": "Status",
+                      "vertical": false,
+                      "hide_state": false,
+                      "show_entity_picture": false,
+                      "color": "blue",
+                      "visibility": [
+                        {
+                          "condition": "state",
+                          "entity": "sensor.tradescantia_zebrina_status",
+                          "state": [
+                            "needs water"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.tradescantia_zebrina_status",
+                      "name": "Status",
+                      "vertical": false,
+                      "hide_state": false,
+                      "show_entity_picture": false,
+                      "color": "orange",
+                      "visibility": [
+                        {
+                          "condition": "state",
+                          "entity": "sensor.tradescantia_zebrina_status",
+                          "state": [
+                            "too wet",
+                            "too cold",
+                            "too hot",
+                            "battery low"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.tradescantia_zebrina_status",
+                      "name": "Status",
+                      "vertical": false,
+                      "hide_state": false,
+                      "show_entity_picture": false,
+                      "visibility": [
+                        {
+                          "condition": "state",
+                          "entity": "sensor.tradescantia_zebrina_status",
+                          "state": [
+                            "unavailable",
+                            "unknown"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.tradescantia_zebrina_soil_moisture",
+                      "name": "Soil Moisture",
+                      "icon": "mdi:water-percent",
+                      "color": "blue",
+                      "vertical": false,
+                      "hide_state": false,
+                      "show_entity_picture": false,
+                      "features": [
+                        {
+                          "type": "trend-graph"
+                        }
+                      ],
+                      "features_position": "bottom"
+                    }
+                  ]
+                },
+                {
+                  "type": "heading",
+                  "heading": "Oxalis triangularis",
+                  "heading_style": "subtitle"
+                },
+                {
+                  "type": "grid",
+                  "columns": 2,
+                  "square": false,
+                  "cards": [
+                    {
+                      "type": "tile",
+                      "entity": "sensor.oxalis_triangularis_status",
+                      "name": "Status",
+                      "vertical": false,
+                      "hide_state": false,
+                      "show_entity_picture": false,
+                      "color": "green",
+                      "visibility": [
+                        {
+                          "condition": "state",
+                          "entity": "sensor.oxalis_triangularis_status",
+                          "state": [
+                            "ok"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.oxalis_triangularis_status",
+                      "name": "Status",
+                      "vertical": false,
+                      "hide_state": false,
+                      "show_entity_picture": false,
+                      "color": "blue",
+                      "visibility": [
+                        {
+                          "condition": "state",
+                          "entity": "sensor.oxalis_triangularis_status",
+                          "state": [
+                            "needs water"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.oxalis_triangularis_status",
+                      "name": "Status",
+                      "vertical": false,
+                      "hide_state": false,
+                      "show_entity_picture": false,
+                      "color": "orange",
+                      "visibility": [
+                        {
+                          "condition": "state",
+                          "entity": "sensor.oxalis_triangularis_status",
+                          "state": [
+                            "too wet",
+                            "too cold",
+                            "too hot",
+                            "battery low"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.oxalis_triangularis_status",
+                      "name": "Status",
+                      "vertical": false,
+                      "hide_state": false,
+                      "show_entity_picture": false,
+                      "visibility": [
+                        {
+                          "condition": "state",
+                          "entity": "sensor.oxalis_triangularis_status",
+                          "state": [
+                            "unavailable",
+                            "unknown"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.oxalis_triangularis_soil_moisture",
                       "name": "Soil Moisture",
                       "icon": "mdi:water-percent",
                       "color": "blue",

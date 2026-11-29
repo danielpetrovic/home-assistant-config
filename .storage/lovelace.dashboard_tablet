@@ -849,7 +849,7 @@
                     },
                     {
                       "type": "media-control",
-                      "entity": "media_player.bedroom",
+                      "entity": "media_player.group",
                       "name": "Music Assistant"
                     },
                     {
@@ -1020,6 +1020,44 @@
                 {
                   "condition": "numeric_state",
                   "entity": "sensor.lights",
+                  "above": 0
+                }
+              ]
+            },
+            {
+              "type": "entity",
+              "entity": "sensor.shutters",
+              "show_entity_picture": false,
+              "tap_action": {
+                "action": "navigate",
+                "navigation_path": "/lovelace/covers"
+              },
+              "color": "light-grey",
+              "visibility": [
+                {
+                  "condition": "numeric_state",
+                  "entity": "sensor.shutters",
+                  "below": 1
+                }
+              ],
+              "display_type": "minimal"
+            },
+            {
+              "type": "entity",
+              "show_name": false,
+              "show_state": false,
+              "show_icon": true,
+              "entity": "sensor.shutters",
+              "show_entity_picture": false,
+              "tap_action": {
+                "action": "navigate",
+                "navigation_path": "/lovelace/covers"
+              },
+              "color": "purple",
+              "visibility": [
+                {
+                  "condition": "numeric_state",
+                  "entity": "sensor.shutters",
                   "above": 0
                 }
               ]
