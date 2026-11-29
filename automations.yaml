@@ -2664,6 +2664,11 @@
         data: {}
         target:
           entity_id: switch.gameroom_desk
+      button_3_light:
+        entity_id: light.gameroom_below_light
+      button_3_double_light_mode: []
+      button_3_rotate_light_mode:
+      - brightness
 - id: '1736812276991'
   alias: Gameroom Button
   description: ''
