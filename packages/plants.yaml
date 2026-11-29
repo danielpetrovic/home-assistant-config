@@ -1,5 +1,5 @@
-# Plant status for the Third Reality 3RSM0147Z soil sensors (ZHA), built only from native
-# template entities. Each plant gets a status sensor and a needs-water binary sensor, both
+# Plant status for the Third Reality soil sensors (3RSM0147Z and the Gen2 3RSM0347Z, Zigbee2MQTT),
+# built only from native template entities. Each plant gets a status sensor and a needs-water binary sensor, both
 # with a unique_id so name, icon and area can be set in the UI.
 #
 # Thresholds come from the Xiaomi Flower Care plant database
@@ -8,11 +8,13 @@
 # moisture) and was measured with Xiaomi sensors, so the Third Reality scale may differ.
 # Hydrangea macrophylla is not listed by name; all Hydrangea entries are identical (20-60).
 # Dracaena magenta and Dracaena sunray are Dracaena marginata cultivars and use that entry (15-60, 10-32).
+# Dracaena fragrans (15-60, 10-35), Tradescantia zebrina (15-60, 10-32) and Oxalis triangularis (18-60, 3-35)
+# are listed by name.
 # Below the moisture minimum means water thoroughly; above the maximum means too wet (a few
 # hours right after watering can briefly read above it). Temperature limits are set for the
 # indoor plants only: the garden plants are hardy, so a fixed minimum would sit in a problem
-# state all winter. Battery minimum is 20% for all. The sensor's own "moisture" entity is
-# disabled because it duplicates "soil moisture", so everything reads _soil_moisture.
+# state all winter. Battery minimum is 20% for all. Everything reads the sensor's
+# _soil_moisture entity (named "Moisture" by Zigbee2MQTT).
 #
 # Status priority: needs water, too wet, too cold, too hot, battery low, ok. The status
 # sensor is unavailable while the soil moisture sensor is unavailable.
@@ -287,4 +289,148 @@ template:
         unique_id: plant_liquidambar_styraciflua_needs_water
         availability: "{{ has_value('sensor.liquidambar_styraciflua_soil_moisture') }}"
         state: "{{ states('sensor.liquidambar_styraciflua_soil_moisture') | float(100) < 15 }}"
+        icon: mdi:watering-can
+
+  # Dracaena fragrans
+  - sensor:
+      - name: "Dracaena fragrans Status"
+        unique_id: plant_dracaena_fragrans_status
+        availability: "{{ has_value('sensor.dracaena_fragrans_soil_moisture') }}"
+        state: >
+          {% set m = states('sensor.dracaena_fragrans_soil_moisture') | float(none) %}
+          {% set t = states('sensor.dracaena_fragrans_temperature') | float(none) %}
+          {% set b = states('sensor.dracaena_fragrans_battery') | float(none) %}
+          {% if m is none %}
+            unknown
+          {% elif m < 15 %}
+            needs water
+          {% elif m > 60 %}
+            too wet
+          {% elif t is not none and t < 10 %}
+            too cold
+          {% elif t is not none and t > 35 %}
+            too hot
+          {% elif b is not none and b < 20 %}
+            battery low
+          {% else %}
+            ok
+          {% endif %}
+        icon: >
+          {% set s = this.state %}
+          {% if s == 'ok' %}mdi:flower
+          {% elif s == 'needs water' %}mdi:watering-can
+          {% elif s == 'too wet' %}mdi:water-alert
+          {% elif s == 'battery low' %}mdi:battery-alert
+          {% elif s in ['too cold', 'too hot'] %}mdi:thermometer-alert
+          {% else %}mdi:flower-outline{% endif %}
+        attributes:
+          moisture: "{{ states('sensor.dracaena_fragrans_soil_moisture') | float(none) }}"
+          moisture_min: 15
+          moisture_max: 60
+          temperature: "{{ states('sensor.dracaena_fragrans_temperature') | float(none) }}"
+          temperature_min: 10
+          temperature_max: 35
+          battery: "{{ states('sensor.dracaena_fragrans_battery') | float(none) }}"
+          battery_min: 20
+  - binary_sensor:
+      - name: "Dracaena fragrans Needs Water"
+        unique_id: plant_dracaena_fragrans_needs_water
+        availability: "{{ has_value('sensor.dracaena_fragrans_soil_moisture') }}"
+        state: "{{ states('sensor.dracaena_fragrans_soil_moisture') | float(100) < 15 }}"
+        icon: mdi:watering-can
+
+  # Tradescantia zebrina
+  - sensor:
+      - name: "Tradescantia zebrina Status"
+        unique_id: plant_tradescantia_zebrina_status
+        availability: "{{ has_value('sensor.tradescantia_zebrina_soil_moisture') }}"
+        state: >
+          {% set m = states('sensor.tradescantia_zebrina_soil_moisture') | float(none) %}
+          {% set t = states('sensor.tradescantia_zebrina_temperature') | float(none) %}
+          {% set b = states('sensor.tradescantia_zebrina_battery') | float(none) %}
+          {% if m is none %}
+            unknown
+          {% elif m < 15 %}
+            needs water
+          {% elif m > 60 %}
+            too wet
+          {% elif t is not none and t < 10 %}
+            too cold
+          {% elif t is not none and t > 32 %}
+            too hot
+          {% elif b is not none and b < 20 %}
+            battery low
+          {% else %}
+            ok
+          {% endif %}
+        icon: >
+          {% set s = this.state %}
+          {% if s == 'ok' %}mdi:flower
+          {% elif s == 'needs water' %}mdi:watering-can
+          {% elif s == 'too wet' %}mdi:water-alert
+          {% elif s == 'battery low' %}mdi:battery-alert
+          {% elif s in ['too cold', 'too hot'] %}mdi:thermometer-alert
+          {% else %}mdi:flower-outline{% endif %}
+        attributes:
+          moisture: "{{ states('sensor.tradescantia_zebrina_soil_moisture') | float(none) }}"
+          moisture_min: 15
+          moisture_max: 60
+          temperature: "{{ states('sensor.tradescantia_zebrina_temperature') | float(none) }}"
+          temperature_min: 10
+          temperature_max: 32
+          battery: "{{ states('sensor.tradescantia_zebrina_battery') | float(none) }}"
+          battery_min: 20
+  - binary_sensor:
+      - name: "Tradescantia zebrina Needs Water"
+        unique_id: plant_tradescantia_zebrina_needs_water
+        availability: "{{ has_value('sensor.tradescantia_zebrina_soil_moisture') }}"
+        state: "{{ states('sensor.tradescantia_zebrina_soil_moisture') | float(100) < 15 }}"
+        icon: mdi:watering-can
+
+  # Oxalis triangularis
+  - sensor:
+      - name: "Oxalis triangularis Status"
+        unique_id: plant_oxalis_triangularis_status
+        availability: "{{ has_value('sensor.oxalis_triangularis_soil_moisture') }}"
+        state: >
+          {% set m = states('sensor.oxalis_triangularis_soil_moisture') | float(none) %}
+          {% set t = states('sensor.oxalis_triangularis_temperature') | float(none) %}
+          {% set b = states('sensor.oxalis_triangularis_battery') | float(none) %}
+          {% if m is none %}
+            unknown
+          {% elif m < 18 %}
+            needs water
+          {% elif m > 60 %}
+            too wet
+          {% elif t is not none and t < 3 %}
+            too cold
+          {% elif t is not none and t > 35 %}
+            too hot
+          {% elif b is not none and b < 20 %}
+            battery low
+          {% else %}
+            ok
+          {% endif %}
+        icon: >
+          {% set s = this.state %}
+          {% if s == 'ok' %}mdi:flower
+          {% elif s == 'needs water' %}mdi:watering-can
+          {% elif s == 'too wet' %}mdi:water-alert
+          {% elif s == 'battery low' %}mdi:battery-alert
+          {% elif s in ['too cold', 'too hot'] %}mdi:thermometer-alert
+          {% else %}mdi:flower-outline{% endif %}
+        attributes:
+          moisture: "{{ states('sensor.oxalis_triangularis_soil_moisture') | float(none) }}"
+          moisture_min: 18
+          moisture_max: 60
+          temperature: "{{ states('sensor.oxalis_triangularis_temperature') | float(none) }}"
+          temperature_min: 3
+          temperature_max: 35
+          battery: "{{ states('sensor.oxalis_triangularis_battery') | float(none) }}"
+          battery_min: 20
+  - binary_sensor:
+      - name: "Oxalis triangularis Needs Water"
+        unique_id: plant_oxalis_triangularis_needs_water
+        availability: "{{ has_value('sensor.oxalis_triangularis_soil_moisture') }}"
+        state: "{{ states('sensor.oxalis_triangularis_soil_moisture') | float(100) < 18 }}"
         icon: mdi:watering-can
