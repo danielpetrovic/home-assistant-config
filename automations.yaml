@@ -7183,3 +7183,202 @@
           entity_id: '{{ kef }}'
   mode: parallel
   max: 10
+- id: '1794823840628'
+  alias: Cat Feeder Feedings
+  description: The feeder runs 09:00, 13:00, 17:00 and 21:00 on its own schedule,
+    1 portion each. At the other six times of the 80 minute pattern (10:20, 11:40,
+    14:20, 15:40, 18:20, 19:40) this automation feeds 1 portion with a manual feed,
+    without touching the schedule or the mode. At each of the ten times it then checks
+    that sensor.cat_feeder_portions_per_day has reached the expected cumulative count
+    (the lookup in the variables, update it when the schedule or the serving size
+    changes). When it has not within 1 minute, both phones are notified (with a button
+    to feed 1 portion, handled by Cat Feeder Retry) and the utility closet announces
+    it when someone is home.
+  triggers:
+  - trigger: time
+    id: extra
+    at:
+    - '10:20:00'
+    - '11:40:00'
+    - '14:20:00'
+    - '15:40:00'
+    - '18:20:00'
+    - '19:40:00'
+  - trigger: time
+    id: scheduled
+    at:
+    - 09:00:00
+    - '13:00:00'
+    - '17:00:00'
+    - '21:00:00'
+  conditions: []
+  actions:
+  - alias: Feed 1 portion at the extra times when the feeder is reachable
+    if:
+    - condition: not
+      conditions:
+      - condition: trigger
+        id: scheduled
+    - condition: state
+      entity_id: select.cat_feeder_mode
+      state:
+      - schedule
+      - manual
+    then:
+    - action: select.select_option
+      target:
+        entity_id: select.cat_feeder_feed
+      data:
+        option: START
+  - alias: Wait until the feeder has counted the expected portions
+    wait_template: '{{ expected_portions == 0 or states(''sensor.cat_feeder_portions_per_day'')
+      | int(-1) >= expected_portions }}'
+    timeout: 00:01:00
+    continue_on_timeout: true
+  - alias: Report a failed feeding
+    if:
+    - condition: template
+      value_template: '{{ not wait.completed }}'
+    then:
+    - variables:
+        failure_text: '{% if is_state(''select.cat_feeder_mode'', ''unavailable'')
+          %}The cat feeder is unreachable. The {{ slot }} feeding may have been missed.{%
+          else %}The cat feeder did not confirm the {{ slot }} feeding ({{ states(''sensor.cat_feeder_portions_per_day'')
+          if has_value(''sensor.cat_feeder_portions_per_day'') else ''?'' }} of {{
+          expected_portions }} portions today). Please check that it dispensed.{%
+          endif %}'
+    - parallel:
+      - alias: Notify
+        action: notify.mobile_app_alex_phone
+        data:
+          title: Cat feeder
+          message: '{{ failure_text }}'
+          data:
+            channel: Cat Feeder
+            tag: cat_feeder
+            notification_icon: mdi:cat
+            actions:
+            - action: CAT_FEEDER_FEED
+              title: Feed 1 portion now
+      - alias: Notify
+        action: notify.mobile_app_deni_phone
+        data:
+          title: Cat feeder
+          message: '{{ failure_text }}'
+          data:
+            channel: Cat Feeder
+            tag: cat_feeder
+            notification_icon: mdi:cat
+            actions:
+            - action: CAT_FEEDER_FEED
+              title: Feed 1 portion now
+      - alias: Announce when someone is home
+        if:
+        - condition: state
+          entity_id: binary_sensor.presence
+          state: 'on'
+        then:
+        - action: tts.speak
+          target:
+            entity_id: tts.home_assistant_cloud
+          data:
+            cache: true
+            media_player_entity_id: media_player.utility_closet
+            message: '{{ failure_text }}'
+  mode: restart
+  variables:
+    slot: '{{ now().strftime(''%H:%M'') }}'
+    expected_portions: '{{ {''09:00'': 1, ''10:20'': 2, ''11:40'': 3, ''13:00'': 4,
+      ''14:20'': 5, ''15:40'': 6, ''17:00'': 7, ''18:20'': 8, ''19:40'': 9, ''21:00'':
+      10}.get(slot, 0) }}'
+- id: '1795008284911'
+  alias: Cat Feeder Offline
+  description: Notifies both phones when the cat feeder has been unreachable for 15
+    minutes, for example when its power supply is off.
+  triggers:
+  - trigger: state
+    entity_id: select.cat_feeder_mode
+    to: unavailable
+    for:
+      minutes: 15
+  conditions: []
+  actions:
+  - alias: Notify
+    action: notify.mobile_app_alex_phone
+    data:
+      title: Cat feeder
+      message: The cat feeder has been unreachable for 15 minutes. Please check its
+        power supply.
+      data:
+        channel: Cat Feeder
+        tag: cat_feeder_offline
+        notification_icon: mdi:cat
+  - alias: Notify
+    action: notify.mobile_app_deni_phone
+    data:
+      title: Cat feeder
+      message: The cat feeder has been unreachable for 15 minutes. Please check its
+        power supply.
+      data:
+        channel: Cat Feeder
+        tag: cat_feeder_offline
+        notification_icon: mdi:cat
+  mode: restart
+- id: '1795335093730'
+  alias: Cat Feeder Retry
+  description: 'Handles the Feed 1 portion now button on the Cat Feeder failure notification.
+    Feeds 1 portion when the feeder is reachable and clears the failure notification
+    on both phones, so the second person does not feed it again. Single mode on purpose:
+    two taps at the same moment must not feed twice.'
+  triggers:
+  - trigger: event
+    event_type: mobile_app_notification_action
+    event_data:
+      action: CAT_FEEDER_FEED
+  conditions: []
+  actions:
+  - if:
+    - condition: state
+      entity_id: select.cat_feeder_mode
+      state:
+      - schedule
+      - manual
+    then:
+    - alias: Feed 1 portion
+      action: select.select_option
+      target:
+        entity_id: select.cat_feeder_feed
+      data:
+        option: START
+    - alias: Clear the failure notification on both phones
+      parallel:
+      - action: notify.mobile_app_alex_phone
+        data:
+          message: clear_notification
+          data:
+            tag: cat_feeder
+      - action: notify.mobile_app_deni_phone
+        data:
+          message: clear_notification
+          data:
+            tag: cat_feeder
+    else:
+    - alias: Tell both phones the feeder is still unreachable
+      parallel:
+      - action: notify.mobile_app_alex_phone
+        data:
+          title: Cat feeder
+          message: The cat feeder is still unreachable. Nothing was sent.
+          data:
+            channel: Cat Feeder
+            tag: cat_feeder_retry
+            notification_icon: mdi:cat
+      - action: notify.mobile_app_deni_phone
+        data:
+          title: Cat feeder
+          message: The cat feeder is still unreachable. Nothing was sent.
+          data:
+            channel: Cat Feeder
+            tag: cat_feeder_retry
+            notification_icon: mdi:cat
+  mode: single
