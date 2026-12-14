@@ -5,7 +5,7 @@ blueprint:
   description: |
     # Philips Hue Tap Dial Switch (Z2M / ZHA)
 
-    [![GitHub Repository](https://img.shields.io/badge/My%20GitHub-Repository-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/danielpetrovic/home-assistant-config) [![Blueprint Code](https://img.shields.io/badge/View-Blueprint%20Code-2ea44f?style=for-the-badge&logo=homeassistant&logoColor=white)](https://github.com/danielpetrovic/home-assistant-config/blob/main/blueprints/automation/danielpetrovic/philips-hue-tap-dial-switch.yaml) [![Community](https://img.shields.io/badge/Community-Discussion-ff6600?style=for-the-badge&logo=discourse&logoColor=white)](https://community.home-assistant.io/t/philips-hue-tap-dial-switch-z2m-zha-custom-light-and-media-mode-rdm002/828766) ![Version](https://img.shields.io/badge/Version-2026.11.1-blue?style=for-the-badge)
+    [![GitHub Repository](https://img.shields.io/badge/My%20GitHub-Repository-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/danielpetrovic/home-assistant-config) [![Blueprint Code](https://img.shields.io/badge/View-Blueprint%20Code-2ea44f?style=for-the-badge&logo=homeassistant&logoColor=white)](https://github.com/danielpetrovic/home-assistant-config/blob/main/blueprints/automation/danielpetrovic/philips-hue-tap-dial-switch.yaml) [![Community](https://img.shields.io/badge/Community-Discussion-ff6600?style=for-the-badge&logo=discourse&logoColor=white)](https://community.home-assistant.io/t/philips-hue-tap-dial-switch-z2m-zha-custom-light-and-media-mode-rdm002/828766) ![Version](https://img.shields.io/badge/Version-2026.12.1-blue?style=for-the-badge)
 
     This blueprint enables comprehensive control of a Philips Hue Tap Dial Switch through Zigbee2MQTT or ZHA integration, supporting custom actions, light automation, and media player control.
 
@@ -18,6 +18,7 @@ blueprint:
     - **Dial Brightness Control**: Context-aware brightness adjustment based on the last button pressed
     - **Dial Color Temperature Control**: Context-aware color temperature adjustment based on the last button pressed
     - **Dynamic Dial Mode**: Switch the dial between brightness and color temperature control from any button action
+    - **Dial Target Selection**: Choose per button whether pressing it makes the dial control it, so buttons used for covers or other devices leave the dial alone
     - **Configurable Dial Speed**: Independent speed settings for brightness and color temperature
     - **Dial Limits**: Optional minimum and maximum brightness and color temperature for the dial, set per button
     - **Adaptive Lighting Support**: Time-based brightness and color temperature via schedule helpers and adaptive lighting sensors
@@ -37,6 +38,11 @@ blueprint:
     version_info:
       name: Version History
       description: |
+        - **2026.12.1: Add Update Rotary Context option and start ZHA runs only for the commands the blueprint uses**
+          - Added: Update Rotary Context switch per button, in the Custom Actions section, for both Zigbee2MQTT and ZHA. It is on by default and changes nothing. Turn it off for a button that does not control the dial, such as a button that moves covers: pressing it, with any press type, no longer makes the dial control it, and its Toggle Rotate Mode option is ignored.
+          - Improved: ZHA events the blueprint has no action for, such as the `initial_press` and `press_release` events sent since Home Assistant 2026.12, no longer start a run of the automation. Each of those runs checked every button action before ending, which on slower systems could overlap with the next button event and make it get dropped. The Zigbee2MQTT trigger is unchanged.
+          - Changed: On ZHA, the Last Pressed helper is updated when a press, hold or release command is handled, as before Home Assistant 2026.12, and no longer at the moment a button goes down.
+
         - **2026.11.1: Add dial brightness and color temperature limits, show info sections again**
           - Added: Dial Minimum Brightness and Dial Maximum Brightness sliders per button, so the dial cannot dim a light below a usable level or brighten it past a chosen maximum. The defaults (0% and 100%) limit nothing and dial dimming behaves exactly as before. Once a limit is set, each brightness turn checks the current brightness of the first light in the target.
           - Added: Dial Minimum Color Temperature and Dial Maximum Color Temperature sliders per button to narrow the color temperature range the dial can reach. The defaults do not limit anything, the range of the light itself still applies.
@@ -353,6 +359,17 @@ blueprint:
       icon: mdi:numeric-1-circle-outline
       collapsed: true
       input:
+        button_1_update_rotary_context:
+          name: Update Rotary Context
+          default: true
+          description: |
+            `optional` `boolean`
+
+            When on (default), pressing Button 1, with any press type, makes the dial control it.
+            Turn this off for a button that does not control the dial, such as a button that moves covers, so that using it never changes which button the dial controls.
+            When off, the dial settings and Rotate Left and Rotate Right actions of this button are not used, and its Toggle Rotate Mode option is ignored.
+          selector:
+            boolean: {}
         button_1_press:
           name: Short Press
           description: |
@@ -1037,6 +1054,17 @@ blueprint:
       icon: mdi:numeric-2-circle-outline
       collapsed: true
       input:
+        button_2_update_rotary_context:
+          name: Update Rotary Context
+          default: true
+          description: |
+            `optional` `boolean`
+
+            When on (default), pressing Button 2, with any press type, makes the dial control it.
+            Turn this off for a button that does not control the dial, such as a button that moves covers, so that using it never changes which button the dial controls.
+            When off, the dial settings and Rotate Left and Rotate Right actions of this button are not used, and its Toggle Rotate Mode option is ignored.
+          selector:
+            boolean: {}
         button_2_press:
           name: Short Press
           description: |
@@ -1721,6 +1749,17 @@ blueprint:
       icon: mdi:numeric-3-circle-outline
       collapsed: true
       input:
+        button_3_update_rotary_context:
+          name: Update Rotary Context
+          default: true
+          description: |
+            `optional` `boolean`
+
+            When on (default), pressing Button 3, with any press type, makes the dial control it.
+            Turn this off for a button that does not control the dial, such as a button that moves covers, so that using it never changes which button the dial controls.
+            When off, the dial settings and Rotate Left and Rotate Right actions of this button are not used, and its Toggle Rotate Mode option is ignored.
+          selector:
+            boolean: {}
         button_3_press:
           name: Short Press
           description: |
@@ -2405,6 +2444,17 @@ blueprint:
       icon: mdi:numeric-4-circle-outline
       collapsed: true
       input:
+        button_4_update_rotary_context:
+          name: Update Rotary Context
+          default: true
+          description: |
+            `optional` `boolean`
+
+            When on (default), pressing Button 4, with any press type, makes the dial control it.
+            Turn this off for a button that does not control the dial, such as a button that moves covers, so that using it never changes which button the dial controls.
+            When off, the dial settings and Rotate Left and Rotate Right actions of this button are not used, and its Toggle Rotate Mode option is ignored.
+          selector:
+            boolean: {}
         button_4_press:
           name: Short Press
           description: |
@@ -3231,6 +3281,7 @@ variables:
   button_1_color_temp_speed: !input button_1_color_temp_step
   button_1_color_temp_step_size: "{{ (button_1_color_temp_speed * 50) | int }}"
   button_1_rotate_mode_helper: !input button_1_rotate_mode_helper
+  button_1_update_rotary_context: !input button_1_update_rotary_context
   button_1_short_release_reset_brightness: !input button_1_short_release_reset_brightness
   button_1_short_release_reset_color: !input button_1_short_release_reset_color
   button_1_long_release_reset_brightness: !input button_1_long_release_reset_brightness
@@ -3344,6 +3395,7 @@ variables:
   button_2_color_temp_speed: !input button_2_color_temp_step
   button_2_color_temp_step_size: "{{ (button_2_color_temp_speed * 50) | int }}"
   button_2_rotate_mode_helper: !input button_2_rotate_mode_helper
+  button_2_update_rotary_context: !input button_2_update_rotary_context
   button_2_short_release_reset_brightness: !input button_2_short_release_reset_brightness
   button_2_short_release_reset_color: !input button_2_short_release_reset_color
   button_2_long_release_reset_brightness: !input button_2_long_release_reset_brightness
@@ -3457,6 +3509,7 @@ variables:
   button_3_color_temp_speed: !input button_3_color_temp_step
   button_3_color_temp_step_size: "{{ (button_3_color_temp_speed * 50) | int }}"
   button_3_rotate_mode_helper: !input button_3_rotate_mode_helper
+  button_3_update_rotary_context: !input button_3_update_rotary_context
   button_3_short_release_reset_brightness: !input button_3_short_release_reset_brightness
   button_3_short_release_reset_color: !input button_3_short_release_reset_color
   button_3_long_release_reset_brightness: !input button_3_long_release_reset_brightness
@@ -3570,6 +3623,7 @@ variables:
   button_4_color_temp_speed: !input button_4_color_temp_step
   button_4_color_temp_step_size: "{{ (button_4_color_temp_speed * 50) | int }}"
   button_4_rotate_mode_helper: !input button_4_rotate_mode_helper
+  button_4_update_rotary_context: !input button_4_update_rotary_context
   button_4_short_release_reset_brightness: !input button_4_short_release_reset_brightness
   button_4_short_release_reset_color: !input button_4_short_release_reset_color
   button_4_long_release_reset_brightness: !input button_4_long_release_reset_brightness
@@ -3604,10 +3658,206 @@ variables:
     {{ ns.entities }}
 
 triggers:
+  # ZHA: one trigger per command the blueprint has an action for. An event trigger can only
+  # match one exact value, so other commands (for example the initial_press, press_release
+  # and recall events sent since Home Assistant 2026.12) do not start a run at all.
   - trigger: event
     event_type: zha_event
     event_data:
       device_id: !input zha_remote
+      command: button_1_press
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_1_short_release
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_1_hold
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_1_long_release
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_1_double_press
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_1_triple_press
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_1_quadruple_press
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_1_quintuple_press
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_2_press
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_2_short_release
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_2_hold
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_2_long_release
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_2_double_press
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_2_triple_press
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_2_quadruple_press
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_2_quintuple_press
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_3_press
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_3_short_release
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_3_hold
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_3_long_release
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_3_double_press
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_3_triple_press
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_3_quadruple_press
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_3_quintuple_press
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_4_press
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_4_short_release
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_4_hold
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_4_long_release
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_4_double_press
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_4_triple_press
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_4_quadruple_press
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: button_4_quintuple_press
+    id: zha_event
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input zha_remote
+      command: step_with_on_off
     id: zha_event
   - trigger: mqtt
     topic: "{{ z2m_base_topic ~ '/' ~ z2m_device_name }}"
@@ -3708,6 +3958,7 @@ actions:
   - alias: Update last pressed helper for button commands
     if:
       - "{{ command | regex_search('button_[1-4]') }}"
+      - "{{ [button_1_update_rotary_context, button_2_update_rotary_context, button_3_update_rotary_context, button_4_update_rotary_context][button_num | int(1) - 1] }}"
     then:
       - action: input_text.set_value
         target:
@@ -3954,6 +4205,7 @@ actions:
                               transition: "{{ button_1_transition }}"
                   - if: >-
                       {{ 'toggle_rotate_mode' in button_1_short_release_light_mode and
+                      button_1_update_rotary_context and
                       button_1_rotate_mode_helper not in [none, '', []] }}
                     then:
                       - action: input_text.set_value
@@ -4084,6 +4336,7 @@ actions:
                               transition: "{{ button_1_transition }}"
                   - if: >-
                       {{ 'toggle_rotate_mode' in button_1_long_release_light_mode and
+                      button_1_update_rotary_context and
                       button_1_rotate_mode_helper not in [none, '', []] }}
                     then:
                       - action: input_text.set_value
@@ -4168,6 +4421,7 @@ actions:
                           transition: "{{ button_1_transition }}"
                   - if: >-
                       {{ 'toggle_rotate_mode' in button_1_double_light_mode and
+                      button_1_update_rotary_context and
                       button_1_rotate_mode_helper not in [none, '', []] }}
                     then:
                       - action: input_text.set_value
@@ -4481,6 +4735,7 @@ actions:
                               transition: "{{ button_2_transition }}"
                   - if: >-
                       {{ 'toggle_rotate_mode' in button_2_short_release_light_mode and
+                      button_2_update_rotary_context and
                       button_2_rotate_mode_helper not in [none, '', []] }}
                     then:
                       - action: input_text.set_value
@@ -4611,6 +4866,7 @@ actions:
                               transition: "{{ button_2_transition }}"
                   - if: >-
                       {{ 'toggle_rotate_mode' in button_2_long_release_light_mode and
+                      button_2_update_rotary_context and
                       button_2_rotate_mode_helper not in [none, '', []] }}
                     then:
                       - action: input_text.set_value
@@ -4695,6 +4951,7 @@ actions:
                           transition: "{{ button_2_transition }}"
                   - if: >-
                       {{ 'toggle_rotate_mode' in button_2_double_light_mode and
+                      button_2_update_rotary_context and
                       button_2_rotate_mode_helper not in [none, '', []] }}
                     then:
                       - action: input_text.set_value
@@ -5008,6 +5265,7 @@ actions:
                               transition: "{{ button_3_transition }}"
                   - if: >-
                       {{ 'toggle_rotate_mode' in button_3_short_release_light_mode and
+                      button_3_update_rotary_context and
                       button_3_rotate_mode_helper not in [none, '', []] }}
                     then:
                       - action: input_text.set_value
@@ -5138,6 +5396,7 @@ actions:
                               transition: "{{ button_3_transition }}"
                   - if: >-
                       {{ 'toggle_rotate_mode' in button_3_long_release_light_mode and
+                      button_3_update_rotary_context and
                       button_3_rotate_mode_helper not in [none, '', []] }}
                     then:
                       - action: input_text.set_value
@@ -5222,6 +5481,7 @@ actions:
                           transition: "{{ button_3_transition }}"
                   - if: >-
                       {{ 'toggle_rotate_mode' in button_3_double_light_mode and
+                      button_3_update_rotary_context and
                       button_3_rotate_mode_helper not in [none, '', []] }}
                     then:
                       - action: input_text.set_value
@@ -5535,6 +5795,7 @@ actions:
                               transition: "{{ button_4_transition }}"
                   - if: >-
                       {{ 'toggle_rotate_mode' in button_4_short_release_light_mode and
+                      button_4_update_rotary_context and
                       button_4_rotate_mode_helper not in [none, '', []] }}
                     then:
                       - action: input_text.set_value
@@ -5665,6 +5926,7 @@ actions:
                               transition: "{{ button_4_transition }}"
                   - if: >-
                       {{ 'toggle_rotate_mode' in button_4_long_release_light_mode and
+                      button_4_update_rotary_context and
                       button_4_rotate_mode_helper not in [none, '', []] }}
                     then:
                       - action: input_text.set_value
@@ -5749,6 +6011,7 @@ actions:
                           transition: "{{ button_4_transition }}"
                   - if: >-
                       {{ 'toggle_rotate_mode' in button_4_double_light_mode and
+                      button_4_update_rotary_context and
                       button_4_rotate_mode_helper not in [none, '', []] }}
                     then:
                       - action: input_text.set_value
