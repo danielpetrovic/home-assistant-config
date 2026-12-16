@@ -3144,6 +3144,8 @@
         target:
           entity_id: input_select.bedroom_covers
       button_3_media_leader: media_player.group
+      button_2_update_rotary_context: false
+      button_4_update_rotary_context: false
 - id: '1736812743223'
   alias: Bedroom Alex Button
   description: ''
