@@ -1789,8 +1789,8 @@
     - 'off'
   conditions:
   - condition: time
-    after: 09:00:00
-    before: '23:00:00'
+    after: '10:00:00'
+    before: '22:00:00'
   actions:
   - action: light.toggle
     data:
