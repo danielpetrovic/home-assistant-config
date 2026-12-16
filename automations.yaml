@@ -5779,6 +5779,28 @@
   - entity_id: sensor.outdoor_brightness
     id: brightness
     trigger: state
+  - trigger: state
+    entity_id: media_player.living_room_tv
+    to: 'on'
+    id: media on
+  - trigger: state
+    entity_id:
+    - sensor.cooktop_operation_state
+    - sensor.combination_oven_operation_state
+    - sensor.steam_oven_operation_state
+    not_from: Pause
+    to: Run
+    id: cooking
+  - trigger: state
+    entity_id: sensor.outdoor_brightness
+    from:
+    - dark
+    - dim
+    to:
+    - overcast
+    - bright
+    - sunny
+    id: brightened
   conditions: []
   actions:
   - alias: Time
@@ -5862,20 +5884,27 @@
           entity_id:
           - light.front_door_lights
         data:
-          brightness_pct: 100
-          transition: 3600
-      - action: light.turn_on
-        data:
           brightness_pct: '{{ states(''input_number.adaptive_brightness_bright'')
             | int }}'
           color_temp_kelvin: '{{ states(''input_number.adaptive_color_temp_bright'')
             | int }}'
-          transition: 900
-        metadata: {}
-        target:
-          entity_id:
-          - light.dining_table_above_light
-          - light.living_room_above_light
+          transition: 3600
+      - alias: ceiling lights when watching
+        if:
+        - condition: state
+          entity_id: media_player.living_room_tv
+          state: 'on'
+        then:
+        - action: light.turn_on
+          data:
+            brightness_pct: '{{ states(''input_number.adaptive_brightness_bright'')
+              | int }}'
+            color_temp_kelvin: '{{ states(''input_number.adaptive_color_temp_bright'')
+              | int }}'
+            transition: 900
+          metadata: {}
+          target:
+            entity_id: light.living_room_above_light
     - alias: not dark
       conditions:
       - condition: trigger
@@ -5894,8 +5923,137 @@
           - light.front_door_lights
         data:
           transition: 3600
-  mode: queued
-  max: 2
+    - alias: media on while dark or dim
+      conditions:
+      - condition: trigger
+        id: media on
+      - condition: state
+        entity_id: sensor.outdoor_brightness
+        state:
+        - dark
+        - dim
+      - condition: time
+        after: 07:00:00
+      sequence:
+      - action: light.turn_on
+        data:
+          brightness_pct: '{{ states(''input_number.adaptive_brightness_bright'')
+            | int }}'
+          color_temp_kelvin: '{{ states(''input_number.adaptive_color_temp_bright'')
+            | int }}'
+          transition: 10
+        metadata: {}
+        target:
+          entity_id: light.living_room_above_light
+    - alias: brightened
+      conditions:
+      - condition: trigger
+        id: brightened
+      sequence:
+      - action: light.turn_off
+        target:
+          entity_id: light.living_room_above_light
+        data:
+          transition: 900
+  - alias: Dinner
+    if:
+    - condition: trigger
+      id: cooking
+    - condition: time
+      after: '15:00:00'
+      before: '20:30:00'
+    then:
+    - variables:
+        cooking_started: '{{ now().timestamp() }}'
+    - alias: wait until nothing has cooked for 2 minutes
+      repeat:
+        sequence:
+        - wait_template: '{{ not (is_state(''sensor.cooktop_operation_state'', [''Run'',
+            ''Pause'']) or is_state(''sensor.combination_oven_operation_state'', [''Run'',
+            ''Pause'']) or is_state(''sensor.steam_oven_operation_state'', [''Run'',
+            ''Pause''])) }}'
+          timeout:
+            hours: 4
+          continue_on_timeout: false
+        - wait_for_trigger:
+          - trigger: state
+            entity_id:
+            - sensor.cooktop_operation_state
+            - sensor.combination_oven_operation_state
+            - sensor.steam_oven_operation_state
+            to:
+            - Run
+            - Pause
+          timeout:
+            minutes: 2
+          continue_on_timeout: true
+        until:
+        - condition: template
+          value_template: '{{ not wait.completed }}'
+    - alias: cooked for at least 5 minutes
+      condition: template
+      value_template: '{{ now().timestamp() - 120 - cooking_started >= 300 }}'
+    - condition: time
+      after: '17:00:00'
+      before: '20:30:00'
+    - condition: state
+      entity_id: binary_sensor.presence
+      state: 'on'
+    - alias: dinner lights on
+      action: light.turn_on
+      target:
+        entity_id: light.dining_table_above_light
+      data:
+        brightness_pct: '{{ states(''input_number.adaptive_brightness_bright'') |
+          int }}'
+        color_temp_kelvin: '{{ states(''input_number.adaptive_color_temp_bright'')
+          | int }}'
+        transition: 30
+    - action: light.turn_on
+      target:
+        entity_id: light.dining_table_below_light
+      data:
+        brightness_pct: '{{ states(''input_number.adaptive_brightness_dimmed'') |
+          int }}'
+        color_temp_kelvin: '{{ states(''input_number.adaptive_color_temp_dimmed'')
+          | int }}'
+        transition: 30
+    - alias: count down 30 minutes after the last appliance stopped
+      repeat:
+        sequence:
+        - wait_template: '{{ not (is_state(''sensor.cooktop_operation_state'', [''Run'',
+            ''Pause'']) or is_state(''sensor.combination_oven_operation_state'', [''Run'',
+            ''Pause'']) or is_state(''sensor.steam_oven_operation_state'', [''Run'',
+            ''Pause''])) }}'
+          timeout:
+            hours: 4
+          continue_on_timeout: false
+        - wait_for_trigger:
+          - trigger: state
+            entity_id:
+            - sensor.cooktop_operation_state
+            - sensor.combination_oven_operation_state
+            - sensor.steam_oven_operation_state
+            to: Run
+          timeout:
+            minutes: '{{ 28 if repeat.first else 30 }}'
+          continue_on_timeout: true
+        until:
+        - condition: template
+          value_template: '{{ not wait.completed }}'
+    - alias: dinner lights off
+      action: light.turn_off
+      target:
+        entity_id:
+        - light.dining_table_above_light
+        - light.dining_table_below_light
+      data:
+        transition: 300
+  mode: parallel
+  max: 20
+  max_exceeded: silent
+  trace:
+    stored_traces: 20
 - id: '1761894045234'
   alias: Kitchen Media
   description: ''
