@@ -2588,7 +2588,7 @@
       hours: 1
       minutes: 0
       seconds: 0
-    below: 30
+    below: 40
     id: Desk
   conditions: []
   actions:
@@ -3615,7 +3615,7 @@
       hours: 1
       minutes: 0
       seconds: 0
-    below: 30
+    below: 40
   conditions: []
   actions:
   - action: switch.turn_off
