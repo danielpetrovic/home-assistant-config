@@ -11,7 +11,7 @@ This repository contains a Home Assistant configuration for a residential smart 
 
 ## System Overview
 
-- **Home Assistant Version:** 2026.10.0
+- **Home Assistant Version:** 2026.12.2
 - **Primary Integration:** Zigbee2MQTT (Z2M)
 - **Configuration Style:** Package-based with YAML automations
 - **Network:** Trusted proxy configuration for reverse proxy access
@@ -21,11 +21,12 @@ This repository contains a Home Assistant configuration for a residential smart 
 ```
 config/
 ├── configuration.yaml             # Core HA config (uses packages)
-├── automations.yaml               # 69 automations (5,669 lines)
-├── scripts.yaml                   # Music & lighting scripts (559 lines)
+├── automations.yaml               # 76 automations (7,768 lines)
+├── scripts.yaml                   # Music, lighting, alarm & fan scripts (21 scripts, 596 lines)
 ├── .storage/                      # HA storage (mostly gitignored)
-│   ├── lovelace                   # Main dashboard (committed)
+│   ├── lovelace.lovelace          # Home dashboard (committed)
 │   ├── lovelace.backup            # Dashboard backup (committed)
+│   ├── lovelace.dashboard_map     # Map dashboard (gitignored)
 │   ├── lovelace.dashboard_tablet  # Tablet dashboard (committed)
 │   ├── lovelace_dashboards        # Dashboard config (committed)
 │   └── lovelace_resources         # Custom resources (committed)
@@ -34,13 +35,11 @@ config/
 │   ├── buttons.yaml               # Button press state tracking
 │   ├── climate.yaml               # Climate control, weather sensors & time-based schedules
 │   ├── covers.yaml                # Window covering presets
-│   ├── duco.yaml                  # DucoBox ventilation REST API
 │   ├── lights.yaml                # Adaptive lighting system & sensors
 │   ├── plants.yaml                # Plant status template sensors for the 9 soil sensors (Zigbee2MQTT)
 │   └── system.yaml                # System-wide helpers & counters
 ├── blueprints/automation/         # Custom automation blueprints
-│   ├── danielpetrovic/            # Author: danielpetrovic (4 blueprints)
-│   └── panhans/                   # Author: panhans (1 blueprint)
+│   └── danielpetrovic/            # Author: danielpetrovic (4 blueprints)
 └── themes/danielpetrovic/         # 3 UI theme variants
 ```
 
@@ -85,7 +84,7 @@ The installation is organized across 3 floors:
 
 ### Standard Pattern
 
-`<location>_<device_type>` (e.g., `light.living_room_light`, `climate.office_heating`)
+`<location>_<device_type>` (e.g., `light.living_room_above_light`, `climate.office_heating`)
 
 ### Device Type Suffixes
 
@@ -138,11 +137,11 @@ The installation is organized across 3 floors:
 | Living Room Surround | LSX II | Rear surround, connected directly to the XIO soundbar, not used for anything else |
 
 **Features:**
-- Playlist management (Classical, Dance, Eurovision, Hip Hop, Jazz, Metal, Pop, R&B, Rock)
+- Playlist management (Classical, Asian, Dance, Europop, Jazz, Metal, Nederpop, Pop, Rock, Soul)
 - Coordinated multi-room playback with grouping
 - Music Assistant players use fake power control; `automation.media_power` mirrors their on/off to the KEF speakers
 - `media_player.group` (MA sync group, dynamic members) is the leader for all joins; rooms join and leave it with `media_player.join` / `unjoin`
-- KEF custom integration via [hass-kef-connector](https://github.com/your-repo/hass-kef-connector)
+- KEF custom integration [homeassistant-kef](https://github.com/EvotecIT/homeassistant-kef), installed from the HA Marketplace; new features are contributed upstream through pull requests from the fork danielpetrovic/homeassistant-kef
 - Profile-based EQ management per speaker
 
 ### Unifi Protect
@@ -150,8 +149,8 @@ The installation is organized across 3 floors:
 - Live camera feeds displayed on Samsung Tab A11+ wall tablet (living room)
 - Integrated with alarm system for notifications
 
-### DucoBox Ventilation (REST API)
-- REST-based integration via HTTP
+### DucoBox Ventilation (custom integration `ducobox`)
+- Own custom integration (danielpetrovic/ha-ducobox, linked into `custom_components/`) that polls the box over local HTTP
 - 7 sensor nodes (temp, humidity, CO2)
 - 6 preset modes: Auto, Away, Manual 1/2/3 (with forced variants)
 - Room monitoring: Living Room, Bedroom, Gym, Office, Gameroom, Bathroom
@@ -178,18 +177,20 @@ The installation is organized across 3 floors:
 - `sensor.heating` - Count of heating zones actively heating
 - `sensor.daylight_duration` - Hours between sunrise and sunset
 - `sensor.outdoor_brightness` - Categorized outdoor brightness (dark/dim/overcast/bright/sunny) with hysteresis, based on sensor.outdoor_luminosity
-- `sensor.climate_mode` - State machine for seasonal climate mode (freezing/cold/mild/warm/hot) with hysteresis. Hot enter: humidex ≥ 27, heat_stress ≥ 70, max4 ≥ 25, daylight > 13h. Hot exit: (humidex ≤ 24 OR temp ≤ 20) during 09:00–21:00, OR humidex ≤ 20 any time, OR temp ≤ 16 any time (cold-snap overrides). Exit checks humidex OR raw temp so either a humid-but-mild day or a hot-but-dry day can release it; heat_stress and max4 were dropped from the exit (both stay solar-biased/sticky and had latched the mode for days after the weather broke), but still gate entry. Warm ↔ mild: enter warm needs max4 > 18 AND min7 > 16 (raised from 8); exit warm to mild at min7 < 13 (raised from 6). Warm mode turns heating off and allows active AC cooling, so the old low threshold left it stuck through ordinary mild-autumn nights.
+- `sensor.climate_mode` - State machine for seasonal climate mode (freezing/cold/mild/warm/hot) with hysteresis. Hot enter: humidex ≥ 27, heat_stress ≥ 70, max4 ≥ 25, daylight > 13h. Hot exit: (humidex ≤ 24 OR temp ≤ 20) during 09:00–21:00, OR humidex ≤ 20 any time, OR temp ≤ 16 any time (cold-snap overrides). Exit checks humidex OR raw temp so either a humid-but-mild day or a hot-but-dry day can release it; heat_stress and max4 were dropped from the exit (both stay solar-biased/sticky and had latched the mode for days after the weather broke), but still gate entry. Warm ↔ mild: enter warm needs max4 > 18 AND min7 > 16 (raised from 8); exit warm to mild at min7 < 13 (raised from 6). Warm mode turns heating off and allows active AC cooling, so the old low threshold left it stuck through ordinary mild-autumn nights. Cold/freezing: mild drops to cold at min7 < 5 AND max4 < 14 and cold returns to mild at max4 > 14 AND min7 > 7 (2 °C hysteresis, anything with a 5-day minimum below 5 °C counts as cold); cold drops to freezing at min7 < 0 AND max4 < 6. Without a previous state (restart, reload) the start mode is derived from the same rules.
 
 ### System Sensors
 
 **Entity Counters:**
 - `sensor.lights` - Automatic count of all lights currently on (dynamic, no hardcoded list)
 - `sensor.switches` - Automatic count of all switches currently on (dynamic, no hardcoded list)
+- `sensor.shutters` - Count of shutters (cover entities ending in `_shutter`) that are open or moving
+- `sensor.shutter_battery_ground_floor`, `sensor.shutter_battery_first_floor`, `sensor.shutter_battery_second_floor` - Battery summary per floor of the battery shutters: Low if any is Low, Medium if any other is not High (unavailable included), else OK; the attribute `batteries` lists the shutters that are not High
 
 **Configuration Helpers:**
 - `input_text.base_url` - Home Assistant base URL for external access
 
-### HomeWizard Energy Monitoring (25+ devices)
+### HomeWizard Energy Monitoring (11 devices)
 
 **P1 Meter (1):**
 - Main electricity meter (P1 port)
@@ -198,8 +199,8 @@ The installation is organized across 3 floors:
 - Solar panels
 - Air conditioning
 - Shed
-- Instant hot water tap
-- Gym
+- Quooker (instant hot water tap)
+- Sauna
 - Dishwasher
 - Combination oven
 - Steam oven
@@ -211,21 +212,23 @@ The installation is organized across 3 floors:
 ### Niko Zigbee Energy Sockets and Plugs (14)
 
 These replaced the HomeWizard Wi-Fi Energy Sockets. Energy sensors are named `sensor.<device>_energy` (name "Energy").
-- All 14 are on ZHA (checked 2026-10-27); a move back to Zigbee2MQTT is planned but not started for the sockets
+- All 14 are on ZHA (checked 2026-12-16); a move back to Zigbee2MQTT is planned but not started for the sockets
 - ZHA, Connected socket outlet (built-in, uses the local quirk `zha/quirks/niko_sockets.py`): Washing machine, Dryer, Heat recovery ventilation, Office desk, Gameroom desk, Gameroom media, Alex PC, Deni PC, Large freezer (Gym Freezer), Heating pump 0, Heating pump 1
 - ZHA, Smart plug Zigbee SE: Living room media, Kitchen media + Fridge + Freezer, Heating pump 2
 
 ## Automation Architecture
 
-### 69 Total Automations Organized by Category
+### 76 Total Automations Organized by Category
+
+The per-category counts below are older estimates and were not re-counted.
 
 1. **Media/Entertainment (5)** - Time-based and on-demand playback
-2. **Window Coverings (20 covers, 10 locations)** - Somfy RTS (curtains) & Somfy IO (blinds)
+2. **Window Coverings (27 cover entities)** - Somfy RTS (curtains, shades) & Somfy IO (shutters), both through the custom ESPHome bridges
 3. **Door Sensors (5)** - Light triggers and state tracking
 4. **Motion Detection (9)** - Selected rooms with motion sensors (not all rooms)
 5. **Heating Control (3)** - Underfloor heating circulation pump automation
 6. **Button Control (17)** - Philips Hue Tap Dial + Niko switches
-7. **Energy Monitoring (25+ devices)** - Comprehensive HomeWizard monitoring
+7. **Energy Monitoring (11 HomeWizard devices, 14 Niko sockets and plugs)** - Power and energy monitoring
 8. **Climate Control (6)** - Schedule-based HVAC
 9. **Specialized (7+)** - Alarm, vacuum, ventilation, adaptive lighting
 
@@ -237,7 +240,7 @@ These replaced the HomeWizard Wi-Fi Energy Sockets. Energy sensors are named `se
 
 ## Custom Blueprints
 
-### 1. Adaptive Lighting Scheduler (975 lines)
+### 1. Adaptive Lighting Scheduler (1,576 lines)
 - Author: danielpetrovic
 - Calculates brightness/color temp throughout day
 - Sunrise/sunset awareness
@@ -245,7 +248,7 @@ These replaced the HomeWizard Wi-Fi Energy Sockets. Energy sensors are named `se
 - Stores values in `input_number` helpers
 - Used by: `lights_bright` and `lights_dimmed` schedules
 
-### 2. Philips Hue Tap Dial Switch (4,334 lines)
+### 2. Philips Hue Tap Dial Switch (6,250 lines)
 - Author: danielpetrovic
 - Z2M and ZHA support
 - 4 buttons + rotary dial
@@ -253,7 +256,7 @@ These replaced the HomeWizard Wi-Fi Energy Sockets. Energy sensors are named `se
 - Schedule integration with auto-adjust
 - Requires HA 2024.10.0+
 
-### 3. Alarm System with Keypad (4,265 lines)
+### 3. Alarm System with Keypad (4,328 lines)
 - Author: danielpetrovic
 - Multi-keypad: Z2M, ZHA, Dashboard
 - Multi-user PIN + RFID support
@@ -264,7 +267,7 @@ These replaced the HomeWizard Wi-Fi Energy Sockets. Energy sensors are named `se
 - Dashboard keypad scripts with dash separator naming
 - Requires HA 2024.8.0+
 
-### 4. Niko Battery Switch (Multi-Button) (~3,800 lines)
+### 4. Niko Battery Switch (Multi-Button) (4,663 lines)
 - Author: danielpetrovic
 - Models: 552-720X1 (1-button), 552-720X2 (2-button), 552-720X4 (4-button)
 - On/Off, long-press dimming, double-press custom
@@ -319,7 +322,7 @@ Daikin units cool to ~2°C below setpoint (effective temp = setpoint − 2°C).
 
 **Desk/media power thresholds:** Office & Gameroom desk: 40W (standby spikes to 36W). Gameroom media: 20W. Living Room media: 50W (standby 25–31W, active 100–150W).
 
-**`sensor.climate_mode` hot thresholds:** enter: humidex ≥ 27 AND heat_stress ≥ 70 AND max4 ≥ 25 AND daylight > 13h (was 58 on the old Z2M scale, which always subtracted 3 °C; the ZHA quirk for the WS90 only subtracts it while raining, so dry values are about 12 points higher and 70 enters hot no sooner than 58 did); exit: ((humidex ≤ 24 OR temp ≤ 20) AND daytime 09:00–21:00) OR humidex ≤ 20 any time OR temp ≤ 16 any time. Exit checks humidex OR raw temp (Sept 2026: humidex-only exit could itself get stuck on a humid-but-mild day, since high humidity inflates humidex well above actual air temp (e.g. 19.7°C air read as 24.7 humidex at 82% humidity); either signal being clearly non-hot is enough to release it. heat_stress ≤ 50 and max4 < 25 were removed from the exit (Aug 2026: they kept the mode latched on `hot` for ~5 days after a heatwave broke, because the 96h max4 stays ≥ 25 for 4 days after the last warm sample and the roof WS90 heat_stress reads 60+ midday from direct sun even on cool days). heat_stress and max4 still gate entry, so a spurious exit cannot immediately re-enter hot.
+**`sensor.climate_mode` hot thresholds:** enter: humidex ≥ 27 AND heat_stress ≥ 70 AND max4 ≥ 25 AND daylight > 13h (was 58 on the old Z2M scale, which always subtracted 3 °C; the ZHA quirk for the WS90 only subtracted it while raining, so dry values were about 12 points higher and 70 entered hot no sooner than 58 did; the station runs Z2M's native code again since 2026-12-08, which keeps the old calculation until Z2M PR 14061 is released, so 70 stays on purpose and should be revisited before days exceed 13 hours, about April); exit: ((humidex ≤ 24 OR temp ≤ 20) AND daytime 09:00–21:00) OR humidex ≤ 20 any time OR temp ≤ 16 any time. Exit checks humidex OR raw temp (Sept 2026: humidex-only exit could itself get stuck on a humid-but-mild day, since high humidity inflates humidex well above actual air temp (e.g. 19.7°C air read as 24.7 humidex at 82% humidity); either signal being clearly non-hot is enough to release it. heat_stress ≤ 50 and max4 < 25 were removed from the exit (Aug 2026: they kept the mode latched on `hot` for ~5 days after a heatwave broke, because the 96h max4 stays ≥ 25 for 4 days after the last warm sample and the roof WS90 heat_stress reads 60+ midday from direct sun even on cool days). heat_stress and max4 still gate entry, so a spurious exit cannot immediately re-enter hot.
 
 **`sensor.climate_mode` warm/mild thresholds:** enter warm (from mild): max4 > 18 AND min7 > 16 (raised Sept 2026 from > 8). exit warm to mild: min7 < 13 (raised from < 6). Reason: warm mode turns heating off entirely (see Living Room/Bedroom/Office/Gameroom Climate automations) and permits active AC cooling on ordinary desk/media power + presence. The old min7 < 6 threshold meant it stayed "warm" (no heat, AC cold bursts on media use) through weeks of genuinely mild autumn nights (11-13°C) before nights got anywhere near freezing.
 
@@ -335,9 +338,9 @@ Daikin units cool to ~2°C below setpoint (effective temp = setpoint − 2°C).
 ## Scripts
 
 ### Music Presets (3)
-- `music_away` - Turns off all 7 media players
+- `music_away` - Turns off the Music Assistant players and the KEF speakers of the six rooms (Bathroom, Gameroom, Kitchen, Gym, Bedroom, Living Room); the Living Room Surround is not included
 - `music_night` - Joins the bedroom to the Music Assistant group player (`media_player.group`) and plays the Classical playlist on it, volume 0.25
-- `music_home` - Joins bedroom and kitchen to `media_player.group` and plays the home playlists on it (Asian, Dance, Europop, Hip Hop, Jazz, Metal, Nederpop, Pop, Rock, Soul), different volumes per room (0.35 kitchen, 0.25 bedroom)
+- `music_home` - Joins bedroom and kitchen to `media_player.group` and plays the home playlists on it (Asian, Dance, Europop, Jazz, Metal, Nederpop, Pop, Rock, Soul), different volumes per room (0.35 kitchen, 0.25 bedroom)
 
 ### Lighting Presets (6)
 - `lights_preset_000` - Turn off light
@@ -403,12 +406,11 @@ Daikin units cool to ~2°C below setpoint (effective temp = setpoint − 2°C).
 ### Package Organization
 - **alarm.yaml** - Security and access control
 - **buttons.yaml** - Physical button state tracking
-- **climate.yaml** - HVAC thermostats, weather statistics sensors (outdoor luminosity, temperature min/max/mean), climate template sensors (daylight duration, heat stress, humidex, luminosity categories, climate mode). No schedule entities — climate automations use inline time triggers.
+- **climate.yaml** - HVAC thermostats, weather statistics sensors (outdoor luminosity, temperature min/max/mean), climate template sensors (daylight duration, heat stress, humidex, luminosity categories, climate mode), the Roof Terrace weather entity. No schedule entities, climate automations use inline time triggers.
 - **covers.yaml** - Window covering presets
-- **duco.yaml** - Ventilation system integration
 - **lights.yaml** - Adaptive lighting helpers and schedules, automatic light counter sensor
 - **plants.yaml** - Native template entities per Third Reality soil sensor: `sensor.<plant>_status` (ok / needs water / too wet / too cold / too hot / battery low) and `binary_sensor.<plant>_needs_water`; moisture uses the `_soil_moisture` sensor of each Zigbee2MQTT soil sensor. Limits come from the Xiaomi Flower Care database (khronimo/MiFloraDB), see the file header. No custom components (the built-in `plant:` integration and HACS options were rejected)
-- **system.yaml** - System-wide helpers (base URL input_text), automatic entity counters (switches)
+- **system.yaml** - System-wide helpers (base URL input_text), automatic entity counters (switches), shutter count and shutter battery summaries per floor
 
 ## Git Practices
 
@@ -432,16 +434,17 @@ Daikin units cool to ~2°C below setpoint (effective temp = setpoint − 2°C).
   - Alarm control panel
   - Live camera feeds from Unifi Protect
   - Central control point for entire home
-- **Integration:** Home Assistant Companion App (set as Home/Launcher)
+- **Integration:** Kiosk Satellite app (ESPHome satellite with wake word) showing the Tablet dashboard; `automation.living_room_tablet` presses its reload page button at Home Assistant start and every hour
 
 ### Dashboards
 - **Storage:** `.storage/lovelace*` files (committed to repo)
 - **Types:**
-  - Main dashboard (lovelace)
+  - Home dashboard (lovelace.lovelace)
   - Tablet dashboard (lovelace.dashboard_tablet)
+  - Map dashboard (lovelace.dashboard_map, gitignored)
   - Dashboard configuration (lovelace_dashboards)
-  - Custom resources (lovelace_resources)
-- **Format:** YAML-based Lovelace UI configuration
+  - Custom resources (lovelace_resources, the Home Connect cards)
+- **Format:** JSON files written by the Home Assistant dashboard editor (storage mode)
 
 ## Common Commands
 
@@ -454,10 +457,8 @@ ha core check
 # Restart Home Assistant
 ha core restart
 
-# Reload specific components without full restart
-ha core reload --automation
-ha core reload --script
-ha core reload --template
+# Reload specific components without full restart: there is no `ha core reload`;
+# use the ha_reload_core MCP tool or Developer Tools > YAML
 
 # Check Home Assistant version
 ha core info
@@ -478,12 +479,9 @@ ha core logs -f
 # View supervisor logs
 ha supervisor logs
 
-# Check specific integration logs
-grep "zigbee2mqtt" /config/home-assistant.log
-grep "adaptive_lighting" /config/home-assistant.log
-
-# Clear log file
-> /config/home-assistant.log
+# Check specific integration logs (Home Assistant no longer writes home-assistant.log)
+ha core logs | grep "zigbee2mqtt"
+ha core logs | grep "adaptive_lighting"
 ```
 
 ### Automation Testing
@@ -493,12 +491,11 @@ grep "adaptive_lighting" /config/home-assistant.log
 # Service: automation.trigger
 # Entity: automation.<automation_name>
 
-# Enable/disable automation
-ha core service call automation.turn_off --entity automation.<automation_name>
-ha core service call automation.turn_on --entity automation.<automation_name>
+# Enable/disable automation (Developer Tools > Actions or the ha_call_service MCP tool)
+# Action: automation.turn_off / automation.turn_on
+# Entity: automation.<automation_name>
 
-# Reload automations after editing
-ha core reload --automation
+# Reload automations after editing automations.yaml directly: ha_reload_core MCP tool
 
 # Test templates (via Developer Tools > Template)
 # Navigate to: http://homeassistant.local:8123/developer-tools/template
@@ -511,7 +508,7 @@ ha core reload --automation
 ha backups new --name "manual_backup_$(date +%Y%m%d)"
 
 # List backups
-ha backups list
+ha backups
 
 # Restore from backup
 ha backups restore <backup_slug>
@@ -589,8 +586,6 @@ rclone copy ha:/config/automations.yaml ~/automations.yaml
 # ... edit locally ...
 rclone copy ~/automations.yaml ha:/config/automations.yaml
 ```
-
-**Note:** FUSE mounting via `rclone mount` is not available in Termux/Android environments. Use direct rclone commands instead.
 
 ### SSH Direct Access
 
@@ -686,9 +681,9 @@ ha core logs | grep "integration_name"
 # Navigate to: http://homeassistant.local:8123/developer-tools/template
 
 # Common template debugging:
-{{ states('sensor.outdoor_temperature') }}
+{{ states('sensor.roof_terrace_sensor_temperature') }}
 {{ state_attr('climate.living_room_heating', 'current_temperature') }}
-{{ is_state('binary_sensor.living_room_motion_occupancy', 'on') }}
+{{ is_state('binary_sensor.kitchen_motion_occupancy', 'on') }}
 
 # Check template sensor logs
 ha core logs | grep "template"
@@ -730,8 +725,7 @@ ha addons restart zigbee2mqtt
 ### Log File Locations
 
 ```
-/config/home-assistant.log           # Main HA log
-/config/home-assistant.log.1         # Previous log (rotated)
+ha core logs                         # Main HA log (no log file on disk)
 /config/home-assistant.log.fault     # Fault/crash logs
 /addon_configs/*/                    # Add-on specific configs
 ```
