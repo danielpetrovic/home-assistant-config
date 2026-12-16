@@ -3349,6 +3349,7 @@
     id: tv
     from:
     to:
+    alias: Living Room TV state
   - trigger: state
     entity_id: media_player.living_room_tv_cast
     id: tv_title
@@ -3385,10 +3386,6 @@
       - condition: state
         entity_id: media_player.living_room_tv_cast
         state: playing
-      - condition: template
-        value_template: '{{ state_attr(''media_player.living_room_tv_cast'', ''app_name'')
-          != ''TV'' or state_attr(''media_player.living_room_tv_cast'', ''media_title'')
-          not in [none, ''''] }}'
       sequence:
       - action: light.turn_on
         data:
