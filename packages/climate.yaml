@@ -159,7 +159,15 @@ template:
 
           {% set last = states('sensor.climate_mode') | lower %}
           {% if last not in ['freezing', 'cold', 'mild', 'warm', 'hot'] %}
-            {% set last = 'mild' %}
+            {# no previous state (restart, reload, new entity): derive it from
+               the current values with the cold/freezing entry rules #}
+            {% if min7 is not none and max4 is not none and min7 < 0 and max4 < 6 %}
+              {% set last = 'freezing' %}
+            {% elif min7 is not none and max4 is not none and min7 < 5 and max4 < 14 %}
+              {% set last = 'cold' %}
+            {% else %}
+              {% set last = 'mild' %}
+            {% endif %}
           {% endif %}
 
           {% if min7 is none or max4 is none %}
@@ -182,11 +190,15 @@ template:
             any-time overrides for a clear cold snap. max4 and hs still gate
             entry, so a spurious exit cannot immediately re-enter hot.
             Lower transitions (non-overlapping for stability):
-              freezing → mild  : max4 > 14 AND min7 > 6
+              freezing → mild  : max4 > 14 AND min7 > 7
               freezing → cold  : max4 > 6  (and not meeting mild condition)
-              cold     → mild  : max4 > 14 AND min7 > 6
+              cold     → mild  : max4 > 14 AND min7 > 7
               cold     → freeze: min7 < 0  AND max4 < 6
-              mild     → cold  : min7 < 2  AND max4 < 14
+              mild     → cold  : min7 < 5  AND max4 < 14
+            cold/mild gap: anything with a 5-day minimum below 5 C feels
+            cold, so mild drops to cold at 5 and only returns above 7 (2 C
+            hysteresis). With the old 2 / 6 thresholds a 3-4 C minimum sat
+            in a dead band where whatever state the sensor had stayed put.
               mild     → warm  : max4 > 18 AND min7 > 16
               warm     → mild  : min7 < 13
             warm/mild gap widened (was 8/6) so "warm" reflects genuinely
@@ -198,7 +210,7 @@ template:
           #}
 
           {% if last == 'freezing' %}
-            {% if max4 > 14 and min7 > 6 %}
+            {% if max4 > 14 and min7 > 7 %}
               mild
             {% elif max4 > 6 %}
               cold
@@ -207,7 +219,7 @@ template:
             {% endif %}
 
           {% elif last == 'cold' %}
-            {% if max4 > 14 and min7 > 6 %}
+            {% if max4 > 14 and min7 > 7 %}
               mild
             {% elif min7 < 0 and max4 < 6 %}
               freezing
@@ -220,7 +232,7 @@ template:
               hot
             {% elif max4 > 18 and min7 > 16 %}
               warm
-            {% elif min7 < 2 and max4 < 14 %}
+            {% elif min7 < 5 and max4 < 14 %}
               cold
             {% else %}
               mild
