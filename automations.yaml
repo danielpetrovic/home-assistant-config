@@ -7671,7 +7671,7 @@
   - action: button.press
     metadata: {}
     target:
-      entity_id: button.living_room_tablet_restart_app
+      entity_id: button.living_room_tablet_reload_page
     data: {}
   mode: single
 - id: '1796508907969'
