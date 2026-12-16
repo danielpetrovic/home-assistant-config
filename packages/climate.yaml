@@ -292,20 +292,20 @@ template:
   - weather:
       - name: "Roof Terrace"
         unique_id: roof_terrace
-        condition_template: "{{ states('sensor.roof_terrace_sensor_weather_condition') }}"
-        temperature_template: "{{ states('sensor.roof_terrace_sensor_temperature') | float(0) }}"
-        apparent_temperature_template: "{{ states('sensor.roof_terrace_sensor_apparent_temperature') | float(0) }}"
-        humidity_template: "{{ states('sensor.roof_terrace_sensor_humidity') | float(0) }}"
-        pressure_template: "{{ states('sensor.roof_terrace_sensor_pressure') | float(0) }}"
-        wind_speed_template: "{{ (states('sensor.roof_terrace_sensor_wind_speed') | float(0) * 3.6) | round(1) }}"
-        wind_gust_speed_template: "{{ (states('sensor.roof_terrace_sensor_gust_speed') | float(0) * 3.6) | round(1) }}"
-        wind_bearing_template: "{{ states('sensor.roof_terrace_sensor_wind_direction') | float(0) }}"
-        dew_point_template: "{{ states('sensor.roof_terrace_sensor_dew_point') | float(0) }}"
+        condition: "{{ states('sensor.roof_terrace_sensor_weather_condition') }}"
+        temperature: "{{ states('sensor.roof_terrace_sensor_temperature') | float(0) }}"
+        apparent_temperature: "{{ states('sensor.roof_terrace_sensor_apparent_temperature') | float(0) }}"
+        humidity: "{{ states('sensor.roof_terrace_sensor_humidity') | float(0) }}"
+        pressure: "{{ states('sensor.roof_terrace_sensor_pressure') | float(0) }}"
+        wind_speed: "{{ (states('sensor.roof_terrace_sensor_wind_speed') | float(0) * 3.6) | round(1) }}"
+        wind_gust_speed: "{{ (states('sensor.roof_terrace_sensor_gust_speed') | float(0) * 3.6) | round(1) }}"
+        wind_bearing: "{{ states('sensor.roof_terrace_sensor_wind_direction') | float(0) }}"
+        dew_point: "{{ states('sensor.roof_terrace_sensor_dew_point') | float(0) }}"
         wind_speed_unit: "km/h"
         pressure_unit: "hPa"
         temperature_unit: "°C"
         precipitation_unit: "mm"
-        forecast_hourly_template: >
+        forecast_hourly: >
           {% set current = states('sensor.roof_terrace_sensor_weather_condition') %}
           {% set trend = states('sensor.roof_terrace_sensor_pressure_trend') | float(0) %}
           {% set temp = states('sensor.roof_terrace_sensor_temperature') | float(0) %}
