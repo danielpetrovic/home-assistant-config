@@ -7554,8 +7554,9 @@
   mode: single
 - id: '1795438489009'
   alias: Living Room Sound Profile
-  description: Direct for stereo and for Wi-Fi or Bluetooth, Default for 5.1 or higher
-    on the TV input. No format (idle, paused, between videos) keeps the last profile.
+  description: Wi-Fi and Bluetooth music use the Direct profile, the TV goes back
+    to Default. On the TV the rear volume is -5 for stereo and +5 for 5.1 or higher.
+    No format (idle, paused, between videos) keeps the last value.
   triggers:
   - trigger: state
     entity_id: media_player.living_room_kef
@@ -7567,7 +7568,8 @@
     id: format
   conditions: []
   actions:
-  - choose:
+  - alias: Sound profile
+    choose:
     - alias: 'Wi-Fi or Bluetooth: Direct'
       conditions:
       - condition: state
@@ -7587,7 +7589,24 @@
           entity_id: select.living_room_dsp_sound_profile
         data:
           option: Direct
-    - alias: 'TV 5.1 or higher: Default'
+    - alias: 'TV: undo Direct'
+      conditions:
+      - condition: state
+        entity_id: media_player.living_room_kef
+        attribute: source
+        state: tv
+      - condition: state
+        entity_id: select.living_room_dsp_sound_profile
+        state: Direct
+      sequence:
+      - action: select.select_option
+        target:
+          entity_id: select.living_room_dsp_sound_profile
+        data:
+          option: Default
+  - alias: Rear volume
+    choose:
+    - alias: 'TV 5.1 or higher: +5'
       conditions:
       - condition: state
         entity_id: media_player.living_room_kef
@@ -7605,16 +7624,17 @@
           state: Dolby Atmos
       - condition: not
         conditions:
-        - condition: state
-          entity_id: select.living_room_dsp_sound_profile
-          state: Default
+        - condition: numeric_state
+          entity_id: number.living_room_sur_rear_volume
+          above: 4.75
+          below: 5.25
       sequence:
-      - action: select.select_option
+      - action: number.set_value
         target:
-          entity_id: select.living_room_dsp_sound_profile
+          entity_id: number.living_room_sur_rear_volume
         data:
-          option: Default
-    - alias: 'TV stereo: Direct'
+          value: 5
+    - alias: 'TV stereo: -5'
       conditions:
       - condition: state
         entity_id: media_player.living_room_kef
@@ -7627,15 +7647,16 @@
         below: 3
       - condition: not
         conditions:
-        - condition: state
-          entity_id: select.living_room_dsp_sound_profile
-          state: Direct
+        - condition: numeric_state
+          entity_id: number.living_room_sur_rear_volume
+          above: -5.25
+          below: -4.75
       sequence:
-      - action: select.select_option
+      - action: number.set_value
         target:
-          entity_id: select.living_room_dsp_sound_profile
+          entity_id: number.living_room_sur_rear_volume
         data:
-          option: Direct
+          value: -5
   mode: restart
 - id: '1795529131462'
   alias: Living Room Tablet
