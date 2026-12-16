@@ -2151,6 +2151,7 @@
     - playing
     to:
     - unavailable
+    - 'off'
   conditions: []
   actions:
   - choose:
@@ -2204,29 +2205,57 @@
       - condition: trigger
         id:
         - stream lost
+      - condition: state
+        entity_id: binary_sensor.presence
+        state: 'on'
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: media_player.bedroom
+          state: 'off'
       sequence:
-      - wait_for_trigger:
-        - trigger: state
-          entity_id:
-          - media_player.bedroom_kef
-          from:
-          - unavailable
-        timeout:
-          hours: 0
-          minutes: 10
-          seconds: 0
-          milliseconds: 0
-        continue_on_timeout: false
+      - if:
+        - condition: state
+          entity_id: media_player.bedroom_kef
+          state: unavailable
+        then:
+        - wait_for_trigger:
+          - trigger: state
+            entity_id:
+            - media_player.bedroom_kef
+            from:
+            - unavailable
+          timeout:
+            hours: 0
+            minutes: 10
+            seconds: 0
+            milliseconds: 0
+          continue_on_timeout: false
       - delay:
           hours: 0
           minutes: 0
           seconds: 20
           milliseconds: 0
       - if:
+        - condition: state
+          entity_id: media_player.bedroom_kef
+          state: 'off'
+        then:
+        - action: media_player.turn_on
+          metadata: {}
+          data: {}
+          target:
+            entity_id: media_player.bedroom_kef
+        - delay:
+            hours: 0
+            minutes: 0
+            seconds: 15
+            milliseconds: 0
+      - if:
         - condition: not
           conditions:
           - condition: state
-            entity_id: media_player.group
+            entity_id: media_player.bedroom
             state: playing
         then:
         - action: media_player.join
@@ -5968,41 +5997,99 @@
         id:
         - player idle
       - condition: state
+        entity_id: binary_sensor.presence
+        state: 'on'
+      - condition: state
         entity_id: media_player.group
         state:
         - playing
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: media_player.kitchen
+          state: 'off'
       - condition: time
         after: 07:00:00
-      - condition: state
-        entity_id: media_player.living_room_tv_cast
-        state:
-        - 'off'
-        - idle
-        - unavailable
-        - unknown
       sequence:
+      - if:
+        - condition: state
+          entity_id: media_player.kitchen_kef
+          state: unavailable
+        then:
+        - wait_for_trigger:
+          - trigger: state
+            entity_id:
+            - media_player.kitchen_kef
+            from:
+            - unavailable
+          timeout:
+            hours: 0
+            minutes: 10
+            seconds: 0
+            milliseconds: 0
+          continue_on_timeout: false
       - delay:
           hours: 0
           minutes: 0
-          seconds: 3
+          seconds: 20
           milliseconds: 0
-      - action: media_player.unjoin
-        metadata: {}
-        target:
-          entity_id: media_player.kitchen
-        data: {}
-      - delay:
-          hours: 0
-          minutes: 0
-          seconds: 1
-          milliseconds: 0
-      - action: media_player.join
-        metadata: {}
-        data:
-          group_members:
-          - media_player.kitchen
-        target:
-          entity_id: media_player.group
+      - if:
+        - condition: state
+          entity_id: media_player.kitchen_kef
+          state: 'off'
+        then:
+        - action: media_player.turn_on
+          metadata: {}
+          data: {}
+          target:
+            entity_id: media_player.kitchen_kef
+        - delay:
+            hours: 0
+            minutes: 0
+            seconds: 15
+            milliseconds: 0
+      - if:
+        - condition: not
+          conditions:
+          - condition: state
+            entity_id: media_player.kitchen_kef
+            state: playing
+        then:
+        - action: media_player.unjoin
+          metadata: {}
+          data: {}
+          target:
+            entity_id: media_player.kitchen
+          continue_on_error: true
+        - delay:
+            hours: 0
+            minutes: 0
+            seconds: 1
+            milliseconds: 0
+        - action: media_player.join
+          metadata: {}
+          data:
+            group_members:
+            - media_player.kitchen
+          target:
+            entity_id: media_player.group
+        - delay:
+            hours: 0
+            minutes: 0
+            seconds: 5
+            milliseconds: 0
+        - if:
+          - condition: not
+            conditions:
+            - condition: state
+              entity_id: media_player.group
+              state: playing
+          then:
+          - action: media_player.media_play
+            metadata: {}
+            data: {}
+            target:
+              entity_id: media_player.group
       alias: player idle
   mode: parallel
 - id: '1764237963995'
