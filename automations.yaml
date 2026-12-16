@@ -2917,8 +2917,10 @@
     input:
       integration_type:
       - z2m
+      - zha
       z2m_base_topic: zigbee2mqtt
       z2m_device_name: Office Button
+      zha_remote: 13c133d7c726b4aae54cb1c41e870fcd
       last_pressed: input_text.office_button_last_pressed
       button_1_light:
         entity_id:
@@ -2932,7 +2934,6 @@
       button_1_light_schedule: schedule.lights_bright
       button_1_light_auto_adjust_brightness: false
       button_1_light_auto_adjust_color_temp: false
-      button_1_double: []
       button_2_short_release:
       - action: input_select.select_next
         data:
