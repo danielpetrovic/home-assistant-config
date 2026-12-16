@@ -44,7 +44,17 @@
     at: 07:00:00
     id: 07:00
     alias: daily reconnect
-  conditions: []
+  conditions:
+  - condition: or
+    conditions:
+    - condition: trigger
+      id:
+      - lights on
+      - lights off
+      - 07:00
+    - condition: state
+      entity_id: light.bathroom_light
+      state: 'on'
   actions:
   - alias: daily reconnect
     choose:
@@ -264,12 +274,53 @@
           minutes: 0
           seconds: 10
           milliseconds: 0
-      - action: media_player.turn_off
-        metadata: {}
-        target:
-          entity_id: media_player.bathroom
-        data: {}
-        continue_on_error: true
+      - alias: turn off and verify
+        repeat:
+          count: 3
+          sequence:
+          - if:
+            - condition: not
+              conditions:
+              - condition: state
+                entity_id: media_player.bathroom
+                state: 'off'
+            then:
+            - action: media_player.turn_off
+              metadata: {}
+              data: {}
+              target:
+                entity_id: media_player.bathroom
+              continue_on_error: true
+            - wait_for_trigger:
+              - trigger: state
+                entity_id:
+                - media_player.bathroom
+                to:
+                - 'off'
+              timeout:
+                hours: 0
+                minutes: 0
+                seconds: 8
+                milliseconds: 0
+              continue_on_timeout: true
+            - if:
+              - condition: not
+                conditions:
+                - condition: state
+                  entity_id: media_player.bathroom
+                  state: 'off'
+              then:
+              - action: media_player.unjoin
+                metadata: {}
+                data: {}
+                target:
+                  entity_id: media_player.bathroom
+                continue_on_error: true
+              - delay:
+                  hours: 0
+                  minutes: 0
+                  seconds: 2
+                  milliseconds: 0
     - conditions:
       - condition: trigger
         id:
@@ -1795,7 +1846,6 @@
   - trigger: time
     at: 07:00:00
     id: 07:00
-    alias: daily reconnect
   conditions: []
   actions:
   - alias: daily reconnect
@@ -1872,11 +1922,11 @@
         data: {}
       - action: media_player.join
         metadata: {}
+        target:
+          entity_id: media_player.group
         data:
           group_members:
           - media_player.gym
-        target:
-          entity_id: media_player.group
       - action: media_player.volume_set
         data:
           volume_level: 0.35
@@ -1894,7 +1944,7 @@
         metadata: {}
         target:
           entity_id: media_player.gym
-      alias: lights on - join bedroom
+      alias: lights on - join group
     - conditions:
       - condition: trigger
         id:
@@ -1905,13 +1955,54 @@
           minutes: 0
           seconds: 10
           milliseconds: 0
-      - action: media_player.turn_off
-        metadata: {}
-        data: {}
-        target:
-          entity_id: media_player.gym
-        continue_on_error: true
-      alias: lights off - unjoin and speaker off
+      - alias: turn off and verify
+        repeat:
+          count: 3
+          sequence:
+          - if:
+            - condition: not
+              conditions:
+              - condition: state
+                entity_id: media_player.gym
+                state: 'off'
+            then:
+            - action: media_player.turn_off
+              metadata: {}
+              data: {}
+              target:
+                entity_id: media_player.gym
+              continue_on_error: true
+            - wait_for_trigger:
+              - trigger: state
+                entity_id:
+                - media_player.gym
+                to:
+                - 'off'
+              timeout:
+                hours: 0
+                minutes: 0
+                seconds: 8
+                milliseconds: 0
+              continue_on_timeout: true
+            - if:
+              - condition: not
+                conditions:
+                - condition: state
+                  entity_id: media_player.gym
+                  state: 'off'
+              then:
+              - action: media_player.unjoin
+                metadata: {}
+                data: {}
+                target:
+                  entity_id: media_player.gym
+                continue_on_error: true
+              - delay:
+                  hours: 0
+                  minutes: 0
+                  seconds: 2
+                  milliseconds: 0
+      alias: lights off - volume down, then speaker off
     - conditions:
       - condition: trigger
         id:
