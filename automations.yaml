@@ -7653,3 +7653,92 @@
       entity_id: button.living_room_tablet_restart_app
     data: {}
   mode: single
+- id: '1796508907969'
+  alias: Bathroom Ventilation
+  description: 'Night only: the DucoBox runs a fixed 50% in Manual 2 Forced and does
+    not ramp up for a shower. Boost to Manual 3 while showering, restore the previous
+    preset from a temporary scene 10 minutes after the water stops. In Auto the DucoBox
+    ramps up by itself.'
+  triggers:
+  - trigger: numeric_state
+    entity_id:
+    - sensor.watermeter_water_usage
+    above: 8.5
+    for:
+      hours: 0
+      minutes: 0
+      seconds: 45
+    id: shower on
+    alias: shower on
+  - trigger: numeric_state
+    entity_id:
+    - sensor.watermeter_water_usage
+    below: 2
+    for:
+      hours: 0
+      minutes: 2
+      seconds: 0
+    id: shower off
+    alias: shower off
+  conditions: []
+  actions:
+  - choose:
+    - alias: shower on - boost at night
+      conditions:
+      - condition: trigger
+        id:
+        - shower on
+      - condition: state
+        entity_id: light.bathroom_light
+        state: 'on'
+      - condition: state
+        entity_id: fan.ducobox_ventilation
+        attribute: preset_mode
+        state: Manual 2 Forced
+      sequence:
+      - action: scene.create
+        metadata: {}
+        data:
+          scene_id: bathroom_fan_restore
+          snapshot_entities:
+          - fan.ducobox_ventilation
+      - action: fan.set_preset_mode
+        metadata: {}
+        data:
+          preset_mode: Manual 3
+        target:
+          entity_id: fan.ducobox_ventilation
+    - alias: shower off - restore the previous preset
+      conditions:
+      - condition: trigger
+        id:
+        - shower off
+      - condition: state
+        entity_id: fan.ducobox_ventilation
+        attribute: preset_mode
+        state: Manual 3
+      sequence:
+      - delay:
+          hours: 0
+          minutes: 10
+          seconds: 0
+          milliseconds: 0
+      - if:
+        - condition: state
+          entity_id: fan.ducobox_ventilation
+          attribute: preset_mode
+          state: Manual 3
+        then:
+        - action: scene.turn_on
+          metadata: {}
+          data: {}
+          target:
+            entity_id: scene.bathroom_fan_restore
+          continue_on_error: true
+      - action: scene.delete
+        metadata: {}
+        data: {}
+        target:
+          entity_id: scene.bathroom_fan_restore
+        continue_on_error: true
+  mode: restart
