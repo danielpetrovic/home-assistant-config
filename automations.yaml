@@ -6396,6 +6396,16 @@
       hours: 0
       minutes: 1
       seconds: 0
+  - alias: hob off
+    trigger: state
+    entity_id:
+    - sensor.cooktop_operation_state
+    from:
+    - Run
+    - Ready
+    to:
+    - Inactive
+    id: hob off
   conditions: []
   actions:
   - choose:
@@ -6417,9 +6427,28 @@
           - light.kitchen
       alias: motion detected
     - conditions:
-      - condition: trigger
-        id:
-        - motion clear
+      - condition: or
+        conditions:
+        - condition: trigger
+          id:
+          - motion clear
+        - condition: and
+          conditions:
+          - condition: trigger
+            id:
+            - hob off
+          - condition: state
+            entity_id: binary_sensor.kitchen_motion_occupancy
+            state: 'off'
+            for:
+              minutes: 1
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: sensor.cooktop_operation_state
+          state:
+          - Run
+          - Ready
       sequence:
       - action: light.turn_off
         data:
