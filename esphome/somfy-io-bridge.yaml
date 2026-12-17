@@ -1,1 +1,759 @@
-/config/esphome/dev/somfy-io-bridge/somfy-io-bridge.yaml
+# Somfy IO (io-homecontrol) bridge. Each cover runs in One-Way mode (1W
+# commands as a virtual remote, Program (1W)) or Two-Way mode (2W: the bridge
+# is the motor's controller, every command is confirmed and the real
+# position is read, after pairing with Program (2W)) - see README.md.
+#
+# The radio stack and 1W layer are a vendored port of
+# https://github.com/rspaargaren/iohomecontrol (Apache-2.0); the 2W engine is
+# ported from https://github.com/laberning/home_io_control (MIT) - see
+# components/iohc/ and README.md's Credits.
+#
+# Requires the `arduino` framework (not esp-idf, used by the sibling RTS
+# bridge): the vendored code uses Arduino's SPI.h/attachInterrupt/digitalWrite
+# directly. Pins are fixed in components/iohc/iohc_board_config.h, not exposed
+# here - see that file for exactly why (upstream's own generic "LILYGO" pin
+# block lists the wrong reset pin for this exact board revision).
+esphome:
+  name: somfy-io-bridge
+  friendly_name: Somfy IO Bridge
+  # ESPHome 2026.11 made `relation` mandatory for every entry under `devices:`
+  # (see below). Older ESPHome rejects that option, so this fails early with a
+  # clear message instead of a confusing validation error.
+  min_version: 2026.11.0
+  project:
+    name: "danielpetrovic.Somfy IO Bridge"
+    version: "2.1.0"
+  # The vendored radio stack talks to the SX1276 directly via Arduino's SPI
+  # library, and the 1W pairing/command layer persists bonded remote
+  # identities via Arduino's Preferences (NVS) library. Neither gets picked
+  # up automatically by PlatformIO's library dependency finder from a local
+  # external_component's #include - declared explicitly here (maps to
+  # cg.add_library(name, None) in ESPHome core).
+  libraries:
+    - SPI
+    - Preferences
+  # Sub-devices: each cover shows up as its own HA device, same pattern as
+  # the sibling RTS bridge (matches Overkiz's per-shade/curtain granularity).
+  # Anything NOT assigned a device_id (OLED, Wi-Fi/IP sensor) stays on the
+  # main "Somfy IO Bridge" device, the hub.
+  # Device names DO include the room name (e.g. "Garden Shutter", not just
+  # "Shutter") - see the RTS bridge's equivalent comment: HA's own
+  # Area-to-entity_id auto-prefix feature turned out unreliable in practice,
+  # so relying on it wasn't actually buying anything. Any resulting
+  # entity_id redundancy (e.g. cover.garden_garden_shutter) is cosmetic
+  # only - an HA-side slug-generation quirk, not something fixable from here.
+  # area names below must match existing HA areas exactly to link up instead
+  # of creating duplicates.
+  areas:
+    - id: bedroom_area
+      name: "Bedroom"
+    - id: gameroom_area
+      name: "Gameroom"
+    - id: garden_area
+      name: "Garden"
+    - id: gym_area
+      name: "Gym"
+    - id: hallway_area
+      name: "Hallway"
+    - id: kitchen_area
+      name: "Kitchen"
+    - id: living_room_area
+      name: "Living Room"
+    - id: office_area
+      name: "Office"
+    - id: roof_terrace_area
+      name: "Roof Terrace"
+    - id: shed_area
+      name: "Shed"
+  devices:
+    - id: bedroom_left_shutter_io_device
+      name: "Bedroom Left Shutter"
+      area_id: bedroom_area
+      relation: via
+    - id: bedroom_middle_shutter_io_device
+      name: "Bedroom Middle Shutter"
+      area_id: bedroom_area
+      relation: via
+    - id: bedroom_right_shutter_io_device
+      name: "Bedroom Right Shutter"
+      area_id: bedroom_area
+      relation: via
+    - id: gameroom_left_shutter_io_device
+      name: "Gameroom Left Shutter"
+      area_id: gameroom_area
+      relation: via
+    - id: gameroom_right_shutter_io_device
+      name: "Gameroom Right Shutter"
+      area_id: gameroom_area
+      relation: via
+    - id: garden_shutter_io_device
+      name: "Garden Shutter"
+      area_id: garden_area
+      relation: via
+    - id: gym_shutter_io_device
+      name: "Gym Shutter"
+      area_id: gym_area
+      relation: via
+    - id: hallway_shutter_io_device
+      name: "Hallway Shutter"
+      area_id: hallway_area
+      relation: via
+    - id: kitchen_shutter_io_device
+      name: "Kitchen Shutter"
+      area_id: kitchen_area
+      relation: via
+    - id: living_room_shutter_io_device
+      name: "Living Room Shutter"
+      area_id: living_room_area
+      relation: via
+    - id: office_shutter_io_device
+      name: "Office Shutter"
+      area_id: office_area
+      relation: via
+    - id: roof_terrace_shutter_io_device
+      name: "Roof Terrace Shutter"
+      area_id: roof_terrace_area
+      relation: via
+    - id: shed_alleyway_shutter_io_device
+      name: "Shed Alleyway Shutter"
+      area_id: shed_area
+      relation: via
+    - id: shed_garden_shutter_io_device
+      name: "Shed Garden Shutter"
+      area_id: shed_area
+      relation: via
+  # Applies the persisted Display Brightness/Page Interval globals (see
+  # globals: below) to the real hardware - the YAML defaults on display:/
+  # interval: only apply on a fresh flash, they don't get re-read after
+  # boot, so without this a reboot would revert to those defaults instead
+  # of the last value set from HA.
+  on_boot:
+    priority: 600
+    then:
+      - lambda: |-
+          id(oled)->set_contrast(id(display_brightness));
+          id(page_cycle_interval)->set_update_interval((uint32_t)(id(display_page_interval) * 1000));
+          id(page_cycle_interval)->start_poller();
+
+esp32:
+  board: ttgo-lora32-v1
+  framework:
+    type: arduino
+
+# Wi-Fi + API + OTA, fill in secrets.yaml before flashing
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+api:
+  encryption:
+    key: !secret io_bridge_api_key
+  # laberning/home_io_control's pairing actions, under the same names
+  # (esphome.somfy_io_bridge_pair_device / _scan_paired_devices).
+  # pair_device: the key exchange straight to a device a cover declares as
+  # its motor_address, without discovery; open the device's pairing window
+  # first. scan_paired_devices: the same roll-call as the button below.
+  # discover_and_pair: the search a cover's Program (2W) runs when it has
+  # no motor_address (laberning's Discover & Pair button), for any device;
+  # open exactly one device's pairing window first.
+  actions:
+    - action: pair_device
+      variables:
+        device_id: string
+      then:
+        - lambda: id(iohc_hub).controller2w().pair_device(device_id);
+    - action: scan_paired_devices
+      then:
+        - lambda: id(iohc_hub).controller2w().scan_paired_devices();
+    - action: discover_and_pair
+      then:
+        - lambda: id(iohc_hub).controller2w().discover_and_pair();
+
+ota:
+  - platform: esphome
+    encryption:
+
+# level is the compile-time ceiling (VERY_VERBOSE keeps full protocol-decode
+# detail available); initial_level is what actually prints after boot, kept
+# quiet so normal operation doesn't flood the log with every motor's traffic.
+# The Debug Logging switch below raises/lowers the runtime level on demand.
+logger:
+  level: VERY_VERBOSE
+  initial_level: INFO
+
+external_components:
+  # No version in the source and refresh: 0s on purpose: every compile
+  # fetches the current release from main, so a new release reaches every
+  # install at its next build. Read the release notes before updating: a
+  # major version (2.0.0, ...) can need changes to this file.
+  - source: github://danielpetrovic/somfy-io-bridge
+    refresh: 0s
+
+iohc:
+  id: iohc_hub
+  # Fixed 2W controller identity (see __init__.py's own comment), so a
+  # replacement board keeps every Two-Way motor paired. Never change it once
+  # motors are paired: they hold this key, and a new one unpairs them all.
+  controller_address: !secret io_bridge_2w_controller_address
+  system_key: !secret io_bridge_2w_system_key
+
+# One package instance per physical IO cover, see somfy-io-cover.yaml for
+# what each instance creates (cover, Program (1W)/(2W), Mode select, ...) and
+# what each substitution var means. `${cover_id}_device` must exist in the
+# devices list above, this is what makes each cover show up as its own HA
+# device. Adding a cover this way does not transmit anything by itself -
+# IOHCCover::setup() only loads/generates a virtual remote identity via
+# Preferences, it doesn't touch the radio. Pressing a cover's Program (1W)
+# or Program (2W) button (once the motor is in its pairing window - PROG on
+# its own remote until it jogs), a command on the cover, or a Two-Way read
+# or refresh transmits.
+#
+# broadcast_type defaults to 0 ("All") - confirmed working against real
+# shutter motors, see iohc_remote1w.h and sDevicesType in iohc_utils.h for
+# the full group list if it ever needs changing.
+packages:
+  bedroom_left_shutter_io: !include
+    file: somfy-io-cover.yaml
+    vars:
+      cover_id: bedroom_left_shutter_io
+      cover_name: "Bedroom Left Shutter"
+      node: !secret io_bedroom_left_shutter_node
+      key: !secret io_bedroom_left_shutter_key
+      motor_address: !secret io_bedroom_left_shutter_motor_address
+      low_power: "true"
+      status_refresh_interval: 60min
+      battery: "true"
+  bedroom_middle_shutter_io: !include
+    file: somfy-io-cover.yaml
+    vars:
+      cover_id: bedroom_middle_shutter_io
+      cover_name: "Bedroom Middle Shutter"
+      node: !secret io_bedroom_middle_shutter_node
+      key: !secret io_bedroom_middle_shutter_key
+      motor_address: !secret io_bedroom_middle_shutter_motor_address
+      low_power: "true"
+      status_refresh_interval: 60min
+      battery: "true"
+  bedroom_right_shutter_io: !include
+    file: somfy-io-cover.yaml
+    vars:
+      cover_id: bedroom_right_shutter_io
+      cover_name: "Bedroom Right Shutter"
+      node: !secret io_bedroom_right_shutter_node
+      key: !secret io_bedroom_right_shutter_key
+      motor_address: !secret io_bedroom_right_shutter_motor_address
+      low_power: "true"
+      status_refresh_interval: 60min
+      battery: "true"
+  gameroom_left_shutter_io: !include
+    file: somfy-io-cover.yaml
+    vars:
+      cover_id: gameroom_left_shutter_io
+      cover_name: "Gameroom Left Shutter"
+      node: !secret io_gameroom_left_shutter_node
+      key: !secret io_gameroom_left_shutter_key
+      motor_address: !secret io_gameroom_left_shutter_motor_address
+      low_power: "true"
+      status_refresh_interval: 60min
+      battery: "true"
+  gameroom_right_shutter_io: !include
+    file: somfy-io-cover.yaml
+    vars:
+      cover_id: gameroom_right_shutter_io
+      cover_name: "Gameroom Right Shutter"
+      node: !secret io_gameroom_right_shutter_node
+      key: !secret io_gameroom_right_shutter_key
+      motor_address: !secret io_gameroom_right_shutter_motor_address
+      low_power: "true"
+      status_refresh_interval: 60min
+      battery: "true"
+  garden_shutter_io: !include
+    file: somfy-io-cover.yaml
+    vars:
+      cover_id: garden_shutter_io
+      cover_name: "Garden Shutter"
+      node: !secret io_garden_shutter_node
+      key: !secret io_garden_shutter_key
+      motor_address: !secret io_garden_shutter_motor_address
+      status_refresh_interval: 5min
+  gym_shutter_io: !include
+    file: somfy-io-cover.yaml
+    vars:
+      cover_id: gym_shutter_io
+      cover_name: "Gym Shutter"
+      node: !secret io_gym_shutter_node
+      key: !secret io_gym_shutter_key
+      motor_address: !secret io_gym_shutter_motor_address
+      low_power: "true"
+      status_refresh_interval: 60min
+      battery: "true"
+  hallway_shutter_io: !include
+    file: somfy-io-cover.yaml
+    vars:
+      cover_id: hallway_shutter_io
+      cover_name: "Hallway Shutter"
+      node: !secret io_hallway_shutter_node
+      key: !secret io_hallway_shutter_key
+      motor_address: !secret io_hallway_shutter_motor_address
+      low_power: "true"
+      status_refresh_interval: 60min
+      battery: "true"
+  kitchen_shutter_io: !include
+    file: somfy-io-cover.yaml
+    vars:
+      cover_id: kitchen_shutter_io
+      cover_name: "Kitchen Shutter"
+      node: !secret io_kitchen_shutter_node
+      key: !secret io_kitchen_shutter_key
+      motor_address: !secret io_kitchen_shutter_motor_address
+      status_refresh_interval: 5min
+  living_room_shutter_io: !include
+    file: somfy-io-cover.yaml
+    vars:
+      cover_id: living_room_shutter_io
+      cover_name: "Living Room Shutter"
+      node: !secret io_living_room_shutter_node
+      key: !secret io_living_room_shutter_key
+      motor_address: !secret io_living_room_shutter_motor_address
+      status_refresh_interval: 5min
+  office_shutter_io: !include
+    file: somfy-io-cover.yaml
+    vars:
+      cover_id: office_shutter_io
+      cover_name: "Office Shutter"
+      node: !secret io_office_shutter_node
+      key: !secret io_office_shutter_key
+      motor_address: !secret io_office_shutter_motor_address
+      low_power: "true"
+      status_refresh_interval: 60min
+      battery: "true"
+  roof_terrace_shutter_io: !include
+    file: somfy-io-cover.yaml
+    vars:
+      cover_id: roof_terrace_shutter_io
+      cover_name: "Roof Terrace Shutter"
+      node: !secret io_roof_terrace_shutter_node
+      key: !secret io_roof_terrace_shutter_key
+      motor_address: !secret io_roof_terrace_shutter_motor_address
+      status_refresh_interval: 5min
+  shed_alleyway_shutter_io: !include
+    file: somfy-io-cover.yaml
+    vars:
+      cover_id: shed_alleyway_shutter_io
+      cover_name: "Shed Alleyway Shutter"
+      node: !secret io_shed_alleyway_shutter_node
+      key: !secret io_shed_alleyway_shutter_key
+      motor_address: !secret io_shed_alleyway_shutter_motor_address
+      status_refresh_interval: 5min
+  shed_garden_shutter_io: !include
+    file: somfy-io-cover.yaml
+    vars:
+      cover_id: shed_garden_shutter_io
+      cover_name: "Shed Garden Shutter"
+      node: !secret io_shed_garden_shutter_node
+      key: !secret io_shed_garden_shutter_key
+      motor_address: !secret io_shed_garden_shutter_motor_address
+      low_power: "true"
+      status_refresh_interval: 60min
+      battery: "true"
+
+# Onboard SSD1306 128x64 OLED (same pins/model as the RTS bridge)
+i2c:
+  sda: GPIO21
+  scl: GPIO22
+  # A display redraw runs in ESPHome's main loop, which also answers a motor's
+  # status report. At ESPHome's default 50 kHz a full redraw of this display
+  # takes about 190 ms, longer than a motor waits for the challenge; at
+  # 400 kHz it takes about 25 ms.
+  frequency: 400kHz
+
+# Exposes free heap/block/fragmentation, loop time, and reset reason -
+# only loop_time and reset_reason are actually used below (see their own
+# comments for why); the others are skipped as not currently useful.
+debug:
+
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      name: "IP Address"
+      id: wifi_ip
+      entity_category: diagnostic
+  # Why the board last rebooted (power-on, crash, watchdog, brownout, or a
+  # deliberate restart - which shows as "Reboot request from <component>",
+  # e.g. our own Restart button, OTA, or an API-initiated reboot) - worth
+  # having given these boards can end up somewhere hard to physically check
+  # on (e.g. wall-mounted, outdoor-adjacent). Named to match the "Restart"
+  # button below (YAML key stays reset_reason - that's ESPHome's own name
+  # for this option, not user-facing).
+  - platform: debug
+    reset_reason:
+      name: "Restart Reason"
+      entity_category: diagnostic
+
+# Same diagnostic entities as the RTS bridge, plus one IO-specific one
+# (debug: loop_time) that isn't on RTS.
+sensor:
+  - platform: wifi_signal
+    id: wifi_signal_sensor
+    name: "WiFi Signal"
+    entity_category: diagnostic
+    update_interval: 60s
+  - platform: uptime
+    name: "Uptime"
+    entity_category: diagnostic
+    update_interval: 60s
+  # How long the last main loop iteration took - worth tracking here
+  # specifically because we've directly observed real slow-loop warnings
+  # during heavy radio traffic in this project ("logger took a long time
+  # for an operation"), so this turns that into an ongoing HA-visible
+  # health metric instead of only showing up live in serial logs.
+  - platform: debug
+    loop_time:
+      name: "Loop Time"
+      entity_category: diagnostic
+
+button:
+  - platform: restart
+    name: "Restart"
+    entity_category: diagnostic
+  # laberning/home_io_control's Scan Paired Devices: a roll-call under this
+  # bridge's 2W key. Every device that holds the key answers, whether or not
+  # a cover declares it; the log lists them. Transmits only the roll-call,
+  # nothing moves. Takes about 12 seconds.
+  - platform: template
+    name: "Scan Paired Devices (2W)"
+    icon: mdi:radar
+    entity_category: config
+    on_press:
+      - lambda: id(iohc_hub).controller2w().scan_paired_devices();
+
+# Toggles full protocol decode logging on/off without a reflash. Scoped to
+# this component's own log tags only - a global level bump would also
+# unmute unrelated components' own verbose logging (e.g. the OLED's I2C
+# driver spamming every byte of every glyph write).
+switch:
+  - platform: template
+    name: "Debug Logging"
+    icon: mdi:bug
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    turn_on_action:
+      # Explicit, always-visible confirmation - ESPHome's own default
+      # switch-toggle log line is normally DEBUG level, which `initial_level:
+      # INFO` above (added in the same commit as this switch) silently
+      # suppresses unless a tag is individually bumped - this bypasses that
+      # by logging at INFO on the default/unfiltered tag before touching any
+      # iohc.* tag levels below.
+      - logger.log:
+          format: "Debug Logging turned ON"
+          level: INFO
+      - logger.set_level: {level: VERY_VERBOSE, tag: iohc}
+      - logger.set_level: {level: VERY_VERBOSE, tag: iohc.remote1w}
+      - logger.set_level: {level: VERY_VERBOSE, tag: iohc.upstream}
+      - logger.set_level: {level: VERY_VERBOSE, tag: iohc.button}
+      - logger.set_level: {level: VERY_VERBOSE, tag: iohc.mode_select}
+      - logger.set_level: {level: VERY_VERBOSE, tag: iohc.cover}
+      # The radio at DEBUG, not VERY_VERBOSE: its verbose lines (a dozen per
+      # sent frame, four of them before the frame goes out) delay a 2W
+      # exchange's answer past the motor's wait. Frames sent and received are
+      # still logged by iohc.upstream and iohc.packet.
+      - logger.set_level: {level: DEBUG, tag: iohc.radio}
+      - logger.set_level: {level: VERY_VERBOSE, tag: iohc.packet}
+      - logger.set_level: {level: VERY_VERBOSE, tag: iohc.crypto}
+      - logger.set_level: {level: VERY_VERBOSE, tag: iohc.controller2w}
+    turn_off_action:
+      - logger.log:
+          format: "Debug Logging turned OFF"
+          level: INFO
+      - logger.set_level: {level: INFO, tag: iohc}
+      - logger.set_level: {level: INFO, tag: iohc.remote1w}
+      - logger.set_level: {level: INFO, tag: iohc.upstream}
+      - logger.set_level: {level: INFO, tag: iohc.button}
+      - logger.set_level: {level: INFO, tag: iohc.mode_select}
+      - logger.set_level: {level: INFO, tag: iohc.cover}
+      - logger.set_level: {level: INFO, tag: iohc.radio}
+      - logger.set_level: {level: INFO, tag: iohc.packet}
+      - logger.set_level: {level: INFO, tag: iohc.crypto}
+      - logger.set_level: {level: INFO, tag: iohc.controller2w}
+  # Confirm And Resend, for covers in both modes.
+  # Two-Way: a command the motor answered none of its tries (the log says
+  # "no valid response") or answered "session interrupted" (refused with 0x70
+  # to 0x77) is sent again 30 s later, at most twice. A newer command, a
+  # report that shows the command arrived or that the motor is moving (a
+  # remote press included), switching the cover to One-Way or turning this
+  # off drops the resend. Any other refusal is an answer and is not resent.
+  # One-Way: a 1W command gets no reply, but the motor's status answer
+  # (overheard when a hub polls it; a TaHoma does about 35 s after the
+  # command) carries its real position. With this on, every Open/Close/Position waits for a status
+  # answer that matches the target; without one after 60 s plus the travel
+  # time the same command is sent again, at most twice, and a command still
+  # unconfirmed after that is logged as a warning. The cover also takes over
+  # the real position when an answer disagrees with its estimate (only while
+  # idle and long after our last command). Nothing is resent unless a status
+  # answer was heard within the last 6 hours (no hub polling), and the state
+  # is kept across reboots. This part needs a hub, such as a TaHoma, that
+  # polls the motors.
+  - platform: template
+    name: "Confirm And Resend"
+    icon: mdi:send-check
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+    turn_on_action:
+      - logger.log:
+          format: "Confirm And Resend turned ON"
+          level: INFO
+      - lambda: id(iohc_hub).set_confirm_resend_wanted(true);
+    turn_off_action:
+      - logger.log:
+          format: "Confirm And Resend turned OFF"
+          level: INFO
+      - lambda: id(iohc_hub).set_confirm_resend_wanted(false);
+  # Transmit power of the bridge's radio: off = 17 dBm (the default, also
+  # without this switch), on = 20 dBm. Boost is at your own risk: it uses the
+  # radio's +20 dBm mode, meant for a low duty cycle, and the legal limit at
+  # 868 MHz in Europe is 25 mW (about 14 dBm) radiated in most of the band.
+  # Applied before the next transmission, kept across reboots.
+  - platform: template
+    name: "TX Power Boost"
+    icon: mdi:antenna
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    entity_category: config
+    turn_on_action:
+      - logger.log:
+          format: "TX Power Boost on (20 dBm)"
+          level: INFO
+      - lambda: id(iohc_hub).set_tx_power(20);
+    turn_off_action:
+      - logger.log:
+          format: "TX Power Boost off (17 dBm)"
+          level: INFO
+      - lambda: id(iohc_hub).set_tx_power(17);
+  # Discover & Pair escape hatch for a motor that never answers it: send the
+  # three discovery attempts on 868.95, 868.25 and 869.85 MHz in turn and
+  # listen on all three channels while waiting (laberning/home_io_control's
+  # pairing_discovery_send_channels / _listen_channels `all`). Off is right
+  # for almost every motor.
+  - platform: template
+    name: "Discovery On All Channels (2W)"
+    icon: mdi:radio-tower
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    entity_category: config
+    turn_on_action:
+      - logger.log:
+          format: "Discovery On All Channels turned ON"
+          level: INFO
+      - lambda: |-
+          id(iohc_hub).controller2w().set_discovery_listen_all_channels(true);
+          id(iohc_hub).controller2w().set_discovery_send_all_channels(true);
+    turn_off_action:
+      - logger.log:
+          format: "Discovery On All Channels turned OFF"
+          level: INFO
+      - lambda: |-
+          id(iohc_hub).controller2w().set_discovery_listen_all_channels(false);
+          id(iohc_hub).controller2w().set_discovery_send_all_channels(false);
+  # Blanks the OLED without cutting power - useful for a wall-mounted unit at
+  # night, and reduces long-term burn-in. Reflects real hardware state
+  # (is_on()), not just an assumed toggle.
+  - platform: template
+    name: "Display"
+    icon: mdi:monitor
+    entity_category: config
+    lambda: return id(oled)->is_on();
+    turn_on_action:
+      - lambda: id(oled)->turn_on();
+      - logger.log:
+          format: "Display turned ON"
+          level: INFO
+    turn_off_action:
+      - lambda: id(oled)->turn_off();
+      - logger.log:
+          format: "Display turned OFF"
+          level: INFO
+
+# Display Brightness actually drives the SSD1306's contrast register (0x81) -
+# there's no separate backlight to dim on this panel, contrast is what
+# changes perceived brightness. Display Page Interval reads/writes the
+# page_cycle_interval component above via PollingComponent's own
+# get/set_update_interval() - but set_update_interval() alone only updates
+# the stored value, it does NOT rearm the already-scheduled timer (that's
+# set once in PollingComponent::call_setup() and never re-read), so
+# start_poller() is also called to actually reschedule with the new value.
+#
+# Both numbers use lambda: (not optimistic:) for real hardware read-back,
+# which means TemplateNumber::control() does NOT publish the new value to HA
+# immediately - it only republishes on the next scheduled poll, so without
+# the explicit update() call below HA's displayed value would lag up to
+# update_interval (60s) behind whatever was just set.
+globals:
+  - id: display_brightness
+    type: float
+    restore_value: true
+    initial_value: "0.1"
+  - id: display_page_interval
+    type: float
+    restore_value: true
+    initial_value: "2.0"
+
+number:
+  - platform: template
+    id: display_brightness_number
+    name: "Display Brightness"
+    icon: mdi:brightness-6
+    entity_category: config
+    min_value: 0.1
+    max_value: 1.0
+    step: 0.05
+    update_interval: 60s
+    lambda: return id(oled)->get_contrast();
+    set_action:
+      - lambda: |-
+          id(oled)->set_contrast(x);
+          id(display_brightness) = x;
+          id(display_brightness_number)->update();
+          ESP_LOGI("main", "Display Brightness set to %.2f", x);
+  - platform: template
+    id: display_page_interval_number
+    name: "Display Page Interval"
+    icon: mdi:timer-outline
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 1
+    max_value: 30
+    step: 1
+    update_interval: 60s
+    lambda: return id(page_cycle_interval)->get_update_interval() / 1000.0f;
+    set_action:
+      - lambda: |-
+          id(page_cycle_interval)->set_update_interval((uint32_t)(x * 1000));
+          id(page_cycle_interval)->start_poller();
+          id(display_page_interval) = x;
+          id(display_page_interval_number)->update();
+          ESP_LOGI("main", "Display Page Interval set to %.0fs", x);
+
+font:
+  - file: "gfonts://Roboto"
+    id: my_font
+    size: 14
+
+# Per-cover pages: name on line 1, the cover's position on line 2 (in
+# Two-Way mode the position the motor reported), on line 3 the RSSI of the
+# last frame heard from its motor (the cover's RSSI sensor).
+display:
+  - platform: ssd1306_i2c
+    id: oled
+    model: "SSD1306 128x64"
+    address: 0x3C
+    # Redrawn once per page change by page_cycle_interval below, not on a
+    # timer of its own: every redraw sends the whole screen and holds up
+    # ESPHome's main loop while it does.
+    update_interval: never
+    # Low by default (adjustable via the Display Brightness number) - plenty
+    # readable up close, and reduces long-term OLED burn-in risk.
+    contrast: 0.1
+    pages:
+      - id: page_bedroom_left
+        lambda: |-
+          it.printf(0, 0, id(my_font), "Bedroom Left");
+          it.printf(0, 20, id(my_font), "%.0f%%", id(bedroom_left_shutter_io)->position * 100.0f);
+          const float rssi = id(bedroom_left_shutter_io_rssi)->has_state() ? id(bedroom_left_shutter_io_rssi)->state : NAN;
+          if (std::isnan(rssi)) it.print(0, 40, id(my_font), "-- dBm"); else it.printf(0, 40, id(my_font), "%.1f dBm", rssi);
+      - id: page_bedroom_middle
+        lambda: |-
+          it.printf(0, 0, id(my_font), "Bedroom Middle");
+          it.printf(0, 20, id(my_font), "%.0f%%", id(bedroom_middle_shutter_io)->position * 100.0f);
+          const float rssi = id(bedroom_middle_shutter_io_rssi)->has_state() ? id(bedroom_middle_shutter_io_rssi)->state : NAN;
+          if (std::isnan(rssi)) it.print(0, 40, id(my_font), "-- dBm"); else it.printf(0, 40, id(my_font), "%.1f dBm", rssi);
+      - id: page_bedroom_right
+        lambda: |-
+          it.printf(0, 0, id(my_font), "Bedroom Right");
+          it.printf(0, 20, id(my_font), "%.0f%%", id(bedroom_right_shutter_io)->position * 100.0f);
+          const float rssi = id(bedroom_right_shutter_io_rssi)->has_state() ? id(bedroom_right_shutter_io_rssi)->state : NAN;
+          if (std::isnan(rssi)) it.print(0, 40, id(my_font), "-- dBm"); else it.printf(0, 40, id(my_font), "%.1f dBm", rssi);
+      - id: page_gameroom_left
+        lambda: |-
+          it.printf(0, 0, id(my_font), "Gameroom Left");
+          it.printf(0, 20, id(my_font), "%.0f%%", id(gameroom_left_shutter_io)->position * 100.0f);
+          const float rssi = id(gameroom_left_shutter_io_rssi)->has_state() ? id(gameroom_left_shutter_io_rssi)->state : NAN;
+          if (std::isnan(rssi)) it.print(0, 40, id(my_font), "-- dBm"); else it.printf(0, 40, id(my_font), "%.1f dBm", rssi);
+      - id: page_gameroom_right
+        lambda: |-
+          it.printf(0, 0, id(my_font), "Gameroom Right");
+          it.printf(0, 20, id(my_font), "%.0f%%", id(gameroom_right_shutter_io)->position * 100.0f);
+          const float rssi = id(gameroom_right_shutter_io_rssi)->has_state() ? id(gameroom_right_shutter_io_rssi)->state : NAN;
+          if (std::isnan(rssi)) it.print(0, 40, id(my_font), "-- dBm"); else it.printf(0, 40, id(my_font), "%.1f dBm", rssi);
+      - id: page_garden
+        lambda: |-
+          it.printf(0, 0, id(my_font), "Garden");
+          it.printf(0, 20, id(my_font), "%.0f%%", id(garden_shutter_io)->position * 100.0f);
+          const float rssi = id(garden_shutter_io_rssi)->has_state() ? id(garden_shutter_io_rssi)->state : NAN;
+          if (std::isnan(rssi)) it.print(0, 40, id(my_font), "-- dBm"); else it.printf(0, 40, id(my_font), "%.1f dBm", rssi);
+      - id: page_gym
+        lambda: |-
+          it.printf(0, 0, id(my_font), "Gym");
+          it.printf(0, 20, id(my_font), "%.0f%%", id(gym_shutter_io)->position * 100.0f);
+          const float rssi = id(gym_shutter_io_rssi)->has_state() ? id(gym_shutter_io_rssi)->state : NAN;
+          if (std::isnan(rssi)) it.print(0, 40, id(my_font), "-- dBm"); else it.printf(0, 40, id(my_font), "%.1f dBm", rssi);
+      - id: page_hallway
+        lambda: |-
+          it.printf(0, 0, id(my_font), "Hallway");
+          it.printf(0, 20, id(my_font), "%.0f%%", id(hallway_shutter_io)->position * 100.0f);
+          const float rssi = id(hallway_shutter_io_rssi)->has_state() ? id(hallway_shutter_io_rssi)->state : NAN;
+          if (std::isnan(rssi)) it.print(0, 40, id(my_font), "-- dBm"); else it.printf(0, 40, id(my_font), "%.1f dBm", rssi);
+      - id: page_kitchen
+        lambda: |-
+          it.printf(0, 0, id(my_font), "Kitchen");
+          it.printf(0, 20, id(my_font), "%.0f%%", id(kitchen_shutter_io)->position * 100.0f);
+          const float rssi = id(kitchen_shutter_io_rssi)->has_state() ? id(kitchen_shutter_io_rssi)->state : NAN;
+          if (std::isnan(rssi)) it.print(0, 40, id(my_font), "-- dBm"); else it.printf(0, 40, id(my_font), "%.1f dBm", rssi);
+      - id: page_living_room
+        lambda: |-
+          it.printf(0, 0, id(my_font), "Living Room");
+          it.printf(0, 20, id(my_font), "%.0f%%", id(living_room_shutter_io)->position * 100.0f);
+          const float rssi = id(living_room_shutter_io_rssi)->has_state() ? id(living_room_shutter_io_rssi)->state : NAN;
+          if (std::isnan(rssi)) it.print(0, 40, id(my_font), "-- dBm"); else it.printf(0, 40, id(my_font), "%.1f dBm", rssi);
+      - id: page_office
+        lambda: |-
+          it.printf(0, 0, id(my_font), "Office");
+          it.printf(0, 20, id(my_font), "%.0f%%", id(office_shutter_io)->position * 100.0f);
+          const float rssi = id(office_shutter_io_rssi)->has_state() ? id(office_shutter_io_rssi)->state : NAN;
+          if (std::isnan(rssi)) it.print(0, 40, id(my_font), "-- dBm"); else it.printf(0, 40, id(my_font), "%.1f dBm", rssi);
+      - id: page_roof_terrace
+        lambda: |-
+          it.printf(0, 0, id(my_font), "Roof Terrace");
+          it.printf(0, 20, id(my_font), "%.0f%%", id(roof_terrace_shutter_io)->position * 100.0f);
+          const float rssi = id(roof_terrace_shutter_io_rssi)->has_state() ? id(roof_terrace_shutter_io_rssi)->state : NAN;
+          if (std::isnan(rssi)) it.print(0, 40, id(my_font), "-- dBm"); else it.printf(0, 40, id(my_font), "%.1f dBm", rssi);
+      - id: page_shed_alleyway
+        lambda: |-
+          it.printf(0, 0, id(my_font), "Shed Alleyway");
+          it.printf(0, 20, id(my_font), "%.0f%%", id(shed_alleyway_shutter_io)->position * 100.0f);
+          const float rssi = id(shed_alleyway_shutter_io_rssi)->has_state() ? id(shed_alleyway_shutter_io_rssi)->state : NAN;
+          if (std::isnan(rssi)) it.print(0, 40, id(my_font), "-- dBm"); else it.printf(0, 40, id(my_font), "%.1f dBm", rssi);
+      - id: page_shed_garden
+        lambda: |-
+          it.printf(0, 0, id(my_font), "Shed Garden");
+          it.printf(0, 20, id(my_font), "%.0f%%", id(shed_garden_shutter_io)->position * 100.0f);
+          const float rssi = id(shed_garden_shutter_io_rssi)->has_state() ? id(shed_garden_shutter_io_rssi)->state : NAN;
+          if (std::isnan(rssi)) it.print(0, 40, id(my_font), "-- dBm"); else it.printf(0, 40, id(my_font), "%.1f dBm", rssi);
+      - id: page_status
+        lambda: |-
+          it.printf(0, 0, id(my_font), "Somfy IO Bridge");
+          // This board's Wi-Fi signal and IP address; each motor's RSSI is
+          // on its cover's page.
+          if (id(wifi_signal_sensor)->has_state()) {
+            it.printf(0, 20, id(my_font), "WiFi: %.0fdBm", id(wifi_signal_sensor)->state);
+          } else {
+            it.printf(0, 20, id(my_font), "WiFi: --");
+          }
+          it.printf(0, 40, id(my_font), "IP: %s", id(wifi_ip).state.c_str());
+
+interval:
+  - id: page_cycle_interval
+    interval: 2s
+    then:
+      - display.page.show_next: oled
+      - component.update: oled

@@ -1,1 +1,246 @@
-/config/esphome/dev/somfy-io-bridge/somfy-io-cover.yaml
+# Reusable per-cover package for the Somfy IO bridge.
+# Included once per physical cover from somfy-io-bridge.yaml with a unique
+# `cover_id` (used to build entity/component IDs), `cover_name`
+# (documentation only - keep it identical to the matching entry's `name:` in
+# the main file's `esphome.devices` list, see the note there about why
+# device names include the room), `device_class` (see README's
+# "Cover device classes" table), `node`/`key` (fixed bonded identity from
+# secrets.yaml - leave both as empty strings to auto-generate and persist
+# on-device instead, see README's "Board-independent identity" section), and
+# optionally `broadcast_type` (see README's "Broadcast type caveat"), and
+# `motor_address` (the motor's own 3-byte address, completely different
+# from node/key; needed for pairing by address with Program (2W), Two-Way
+# mode and the RSSI sensor, see README's "Two-Way (2W)" section for how to
+# find it).
+# `${cover_id}_device` must exist in the main file's `esphome.devices` list,
+# this is what makes each cover show up as its own HA device.
+# `my_pattern` selects the My/Set My wire pattern this motor needs - see
+# cover/__init__.py's own comment for the full picture. Leave as "auto" to
+# resolve from `device_class` above (blind -> extended, everything else ->
+# simple); override to "simple"/"extended" only if a specific motor needs
+# the other pattern despite its device_class.
+# `invert` swaps which RemoteButton actually gets sent for Open/Close, for
+# an installation where HA's own open=extended/close=retracted convention
+# comes out physically backwards (GitHub issue #3) - see cover/__init__.py's
+# own comment for the full picture. Leave as false unless you've confirmed
+# this specific cover needs it.
+# `travel_time_open`/`travel_time_close` seed the local BlindPosition
+# estimate's run time in seconds (GitHub issue #4 - one fixed 25s value
+# couldn't fit two differently-geared covers on the same board). One-Way
+# mode only: it drives the displayed position while moving and after a
+# Stop (Two-Way shows the motor's real position) - see README's "Travel
+# time". Leave at 25 unless you've timed this specific cover's real travel
+# with a stopwatch.
+# `low_power` marks a battery motor for Two-Way mode (wake-up preamble).
+# `status_refresh_interval` (Two-Way mode only) reads the motor's status
+# whenever it has reported none for that long, so a move made elsewhere
+# shows up within the interval: "0s" (off) or at least "1min"; "5min" suits
+# a mains motor, a battery motor every hour or more, or not at all.
+# `battery` (Two-Way mode only) adds Battery Low and Battery (High / Medium /
+# Low) entities with the coarse battery level a battery or solar motor
+# reports in every status.
+substitutions:
+  cover_id: "changeme"
+  cover_name: "Change Me"
+  device_class: "shutter"
+  node: ""
+  key: ""
+  broadcast_type: "0"
+  motor_address: ""
+  low_power: "false"
+  status_refresh_interval: "0s"
+  battery: "false"
+  my_pattern: "auto"
+  invert: "false"
+  travel_time_open: "25"
+  travel_time_close: "25"
+
+cover:
+  - platform: iohc
+    id: ${cover_id}
+    # Empty name marks this as the device's primary entity, its displayed
+    # name and entity_id come from the device's own name (see
+    # esphome.devices in the main file), not name+device+area all
+    # concatenated (which is what caused entity_ids like
+    # cover.bedroom_bedroom_curtain_bedroom_curtain on the RTS bridge).
+    name: ""
+    device_id: ${cover_id}_device
+    iohc_id: iohc_hub
+    device_class: ${device_class}
+    node: ${node}
+    key: ${key}
+    broadcast_type: ${broadcast_type}
+    motor_address: ${motor_address}
+    low_power: ${low_power}
+    status_refresh_interval: ${status_refresh_interval}
+    battery: ${battery}
+    my_pattern: ${my_pattern}
+    invert: ${invert}
+    travel_time_open: ${travel_time_open}
+    travel_time_close: ${travel_time_close}
+
+button:
+  # Single button, matching the physical remote's own labeling (PROG) and
+  # RTS's identical single-button design. NOT a motor-side toggle (checked
+  # directly against upstream's own reference: Add/cmd=0x30 and Remove/
+  # cmd=0x39 are two structurally distinct commands, neither is a toggle) -
+  # instead, this dispatches to Add or Remove based on our own persisted
+  # paired_ flag, exactly like a real remote decides locally which one to
+  # send. No separate Unpair exists for the same reason RTS never had one.
+  # Requires the motor to be in its programming window first (hold PROG on
+  # an existing paired remote until it jogs), same as any other pairing
+  # operation.
+  - platform: iohc
+    id: ${cover_id}_prog
+    # Short name, combines with the device's own name to display as e.g.
+    # "Garden Shutter Program (1W)" without literally repeating the
+    # room/type. Spelled out (not "Prog") for a user unfamiliar with Somfy's
+    # own abbreviation on the physical remote - internal naming (id,
+    # RemoteButton enum, type: prog) stays as "Prog", only the HA-facing
+    # name changed. "(1W)" suffix added once a real "(2W)" counterpart
+    # existed below - no functional change, this button's behavior is
+    # unchanged.
+    name: "Program (1W)"
+    device_id: ${cover_id}_device
+    cover_id: ${cover_id}
+    type: prog
+    entity_category: config
+  # Pairs this bridge's 2W controller identity with this cover's motor
+  # (a different action from Program (1W) above, which manages the 1W
+  # remote identity). Open the motor's pairing window first (PROG once on
+  # its own remote, the motor jogs), then press this: with a motor_address
+  # it pairs that motor by its address (laberning's pair_device), without
+  # one it searches (Discover & Pair). The motor then holds this bridge's
+  # key instead of its previous hub's. See README "Two-Way (2W)".
+  - platform: iohc
+    id: ${cover_id}_prog2w
+    name: "Program (2W)"
+    device_id: ${cover_id}_device
+    cover_id: ${cover_id}
+    type: prog2w
+    entity_category: config
+  # Direct My button - sends Vent (main=0xd8), the My/favorite-position
+  # command (the same value a hub sends), and updates the cover's
+  # own displayed position/state the same way the position-slider path does.
+  # Exists as its own button (not just reachable via the position slider)
+  # since HA's slider only reliably reaches a clean middle value on some UIs.
+  - platform: iohc
+    id: ${cover_id}_my
+    name: "My"
+    device_id: ${cover_id}_device
+    cover_id: ${cover_id}
+    type: my
+  # Identify/locate (cmd 0x1E) - no physical remote has this; hubs send it
+  # over 2W, and this sends it as a signed 1W frame (see
+  # iohc_remote1w.cpp), which motors accept.
+  # Split into 3 buttons matching Overkiz's own 3 distinct actions exactly:
+  # Identify is the one-shot "blink to locate" version most automations
+  # would use; Start/Stop Identify are for a manual continuous blink.
+  - platform: iohc
+    id: ${cover_id}_identify
+    name: "Identify"
+    device_id: ${cover_id}_device
+    cover_id: ${cover_id}
+    type: identify
+    entity_category: diagnostic
+  - platform: iohc
+    id: ${cover_id}_start_identify
+    name: "Start Identify"
+    device_id: ${cover_id}_device
+    cover_id: ${cover_id}
+    type: start_identify
+    entity_category: diagnostic
+  - platform: iohc
+    id: ${cover_id}_stop_identify
+    name: "Stop Identify"
+    device_id: ${cover_id}_device
+    cover_id: ${cover_id}
+    type: stop_identify
+    entity_category: diagnostic
+  # Reprograms the motor's own stored My/favorite position (height, and
+  # tilt where applicable) to wherever the shutter is currently physically
+  # sitting - move it to the desired spot with the normal controls first,
+  # then press this (GitHub issue #1). Sent over 1W in both modes, like My
+  # and Identify.
+  - platform: iohc
+    id: ${cover_id}_set_my
+    name: "Set My"
+    device_id: ${cover_id}_device
+    cover_id: ${cover_id}
+    type: set_my
+    entity_category: config
+
+select:
+  - platform: iohc
+    id: ${cover_id}_mode
+    name: "Mode"
+    device_id: ${cover_id}_device
+    cover_id: ${cover_id}
+
+# On = this cover has tilt/lamella and needs the extended My/Set My pattern
+# to reproduce it (GitHub issue #1). Off = plain shutter/shade, simple
+# pattern (matches two independent real reference implementations). Starts
+# from device_class via the my_pattern substitution above (default "auto":
+# blind -> on, everything else -> off) - once toggled here, the choice
+# persists in NVS and device_class no longer overrides it. See
+# components/iohc/switch/__init__.py.
+switch:
+  - platform: iohc
+    id: ${cover_id}_my_pattern
+    name: "Tilt Support"
+    icon: mdi:blinds-horizontal
+    device_id: ${cover_id}_device
+    cover_id: ${cover_id}
+    type: my_pattern
+    entity_category: config
+  # On = swap Open/Close at the wire level (GitHub issue #3 - an
+  # installation where both were physically backwards from HA's own
+  # open=extended/close=retracted convention). Off = normal, unswapped.
+  # Starts from the invert substitution above (default false) - once
+  # toggled here, the choice persists in NVS and the YAML default no
+  # longer applies. See IOHCCover::control()'s own comments for exactly
+  # what this flips.
+  - platform: iohc
+    id: ${cover_id}_invert
+    name: "Invert Direction"
+    icon: mdi:swap-vertical
+    device_id: ${cover_id}_device
+    cover_id: ${cover_id}
+    type: invert
+    entity_category: config
+
+# Seconds the local BlindPosition estimate takes to run from one extreme to
+# the other (GitHub issue #4). Starts from the travel_time_open/
+# travel_time_close substitutions above (default 25s each) - once changed
+# here, the choice persists in NVS and the YAML default no longer applies.
+# Always HA-space regardless of Invert Direction - see
+# IOHCCover::apply_travel_times_() for the raw-space mapping. See
+# components/iohc/number/__init__.py.
+number:
+  - platform: iohc
+    id: ${cover_id}_travel_time_open
+    name: "Travel Time Open (1W)"
+    icon: mdi:timer-outline
+    device_id: ${cover_id}_device
+    cover_id: ${cover_id}
+    type: travel_time_open
+    entity_category: config
+  - platform: iohc
+    id: ${cover_id}_travel_time_close
+    name: "Travel Time Close (1W)"
+    icon: mdi:timer-outline
+    device_id: ${cover_id}_device
+    cover_id: ${cover_id}
+    type: travel_time_close
+    entity_category: config
+
+sensor:
+  # This bridge's own signal strength for the last frame heard from this
+  # cover's motor, any frame, 1W or 2W. Requires motor_address.
+  - platform: iohc
+    id: ${cover_id}_rssi
+    name: "RSSI"
+    device_id: ${cover_id}_device
+    cover_id: ${cover_id}
+    type: rssi
+    entity_category: diagnostic
