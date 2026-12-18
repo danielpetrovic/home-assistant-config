@@ -22,7 +22,7 @@ esphome:
   min_version: 2026.11.0
   project:
     name: "danielpetrovic.Somfy IO Bridge"
-    version: "2.1.0"
+    version: "2.1.1"
   # The vendored radio stack talks to the SX1276 directly via Arduino's SPI
   # library, and the 1W pairing/command layer persists bonded remote
   # identities via Arduino's Preferences (NVS) library. Neither gets picked
